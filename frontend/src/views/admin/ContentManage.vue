@@ -1,0 +1,243 @@
+<template>
+  <div class="content-manage-container">
+    <el-card>
+      <template #header>
+        <div class="card-header">
+          <span>知识内容管理</span>
+          <el-button type="primary" @click="showAddDialog">添加内容</el-button>
+        </div>
+      </template>
+
+      <el-table :data="tableData" v-loading="loading" stripe>
+        <el-table-column prop="title" label="标题" min-width="200" />
+        <el-table-column prop="category" label="分类" width="120" />
+        <el-table-column prop="viewCount" label="浏览量" width="100" />
+        <el-table-column prop="publishStatus" label="状态" width="100">
+          <template #default="{ row }">
+            <el-tag :type="row.publishStatus === 1 ? 'success' : 'info'">
+              {{ row.publishStatus === 1 ? '已发布' : '草稿' }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column prop="publishTime" label="发布时间" width="180" />
+        <el-table-column label="操作" width="200">
+          <template #default="{ row }">
+            <el-button type="primary" link @click="editContent(row)">编辑</el-button>
+            <el-button
+              v-if="row.publishStatus === 0"
+              type="success"
+              link
+              @click="handlePublish(row.id)"
+            >
+              发布
+            </el-button>
+            <el-button
+              v-else
+              type="warning"
+              link
+              @click="handleUnpublish(row.id)"
+            >
+              下架
+            </el-button>
+            <el-button type="danger" link @click="handleDelete(row.id)">删除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+
+      <el-pagination
+        v-model:current-page="page"
+        v-model:page-size="size"
+        :total="total"
+        :page-sizes="[10, 20, 50]"
+        layout="total, sizes, prev, pager, next"
+        @size-change="loadData"
+        @current-change="loadData"
+        class="pagination"
+      />
+    </el-card>
+
+    <!-- 编辑对话框 -->
+    <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑内容' : '添加内容'" width="700px">
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
+        <el-form-item label="标题" prop="title">
+          <el-input v-model="form.title" />
+        </el-form-item>
+        <el-form-item label="分类" prop="category">
+          <el-select v-model="form.category" style="width: 100%">
+            <el-option label="孕期保健" value="孕期保健" />
+            <el-option label="产后护理" value="产后护理" />
+            <el-option label="儿童保健" value="儿童保健" />
+            <el-option label="疫苗接种" value="疫苗接种" />
+            <el-option label="营养指导" value="营养指导" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="摘要" prop="summary">
+          <el-input v-model="form.summary" type="textarea" :rows="2" />
+        </el-form-item>
+        <el-form-item label="内容" prop="content">
+          <el-input v-model="form.content" type="textarea" :rows="8" />
+        </el-form-item>
+        <el-form-item label="封面地址" prop="coverImage">
+          <el-input v-model="form.coverImage" placeholder="可选：封面图片URL" />
+        </el-form-item>
+        <el-form-item label="视频地址" prop="videoUrl">
+          <el-input v-model="form.videoUrl" placeholder="可选：视频文件URL" />
+        </el-form-item>
+        <el-form-item label="标签" prop="tags">
+          <el-input v-model="form.tags" placeholder="多个标签用逗号分隔" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="dialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="saving" @click="handleSave">保存</el-button>
+      </template>
+    </el-dialog>
+  </div>
+</template>
+
+<script setup>
+import { ref, reactive, onMounted } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import {
+  getContentList,
+  createContent,
+  updateContent,
+  publishContent,
+  unpublishContent,
+  deleteContent
+} from '@/api/admin'
+
+const loading = ref(false)
+const tableData = ref([])
+const page = ref(1)
+const size = ref(10)
+const total = ref(0)
+const dialogVisible = ref(false)
+const isEdit = ref(false)
+const saving = ref(false)
+const formRef = ref(null)
+
+const form = reactive({
+  id: null,
+  title: '',
+  category: '',
+  summary: '',
+  content: '',
+  tags: '',
+  coverImage: '',
+  videoUrl: ''
+})
+
+const rules = {
+  title: [{ required: true, message: '请输入标题', trigger: 'blur' }],
+  category: [{ required: true, message: '请选择分类', trigger: 'change' }],
+  content: [{ required: true, message: '请输入内容', trigger: 'blur' }]
+}
+
+const showAddDialog = () => {
+  isEdit.value = false
+  Object.assign(form, { id: null, title: '', category: '', summary: '', content: '', tags: '', coverImage: '', videoUrl: '' })
+  dialogVisible.value = true
+}
+
+const editContent = (row) => {
+  isEdit.value = true
+  Object.assign(form, row)
+  dialogVisible.value = true
+}
+
+const handleSave = async () => {
+  const valid = await formRef.value.validate().catch(() => false)
+  if (!valid) return
+
+  saving.value = true
+  try {
+    const res = isEdit.value
+      ? await updateContent(form.id, form)
+      : await createContent(form)
+    if (res.code === 200) {
+      dialogVisible.value = false
+      ElMessage.success('保存成功')
+      loadData()
+    } else {
+      ElMessage.error(res.message || '保存失败')
+    }
+  } catch (error) {
+    ElMessage.error('保存失败')
+  } finally {
+    saving.value = false
+  }
+}
+
+const handlePublish = async (id) => {
+  try {
+    const res = await publishContent(id)
+    if (res.code === 200) {
+      ElMessage.success('发布成功')
+      loadData()
+    }
+  } catch (error) {
+    ElMessage.error('发布失败')
+  }
+}
+
+const handleUnpublish = async (id) => {
+  try {
+    const res = await unpublishContent(id)
+    if (res.code === 200) {
+      ElMessage.success('已下架')
+      loadData()
+    }
+  } catch (error) {
+    ElMessage.error('操作失败')
+  }
+}
+
+const handleDelete = (id) => {
+  ElMessageBox.confirm('确定要删除该内容吗？', '提示', { type: 'warning' })
+    .then(async () => {
+      const res = await deleteContent(id)
+      if (res.code === 200) {
+        ElMessage.success('删除成功')
+        loadData()
+      }
+    })
+    .catch(() => {})
+}
+
+const loadData = async () => {
+  loading.value = true
+  try {
+    const res = await getContentList({ page: page.value, size: size.value })
+    if (res.code === 200) {
+      tableData.value = res.data?.list || []
+      total.value = res.data?.total || 0
+    }
+  } catch (error) {
+    console.error('获取数据失败', error)
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(() => {
+  loadData()
+})
+</script>
+
+<style scoped>
+.content-manage-container {
+  padding: 20px;
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.pagination {
+  margin-top: 20px;
+  justify-content: flex-end;
+}
+</style>
