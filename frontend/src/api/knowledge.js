@@ -52,3 +52,48 @@ export function getRecommendKnowledge(limit = 10) {
     params: { limit }
   })
 }
+
+export function getManageContentList(params) {
+  return request({
+    url: '/knowledge/manage/list',
+    method: 'get',
+    params
+  })
+}
+
+export function createManageContent(data) {
+  return request({
+    url: '/knowledge',
+    method: 'post',
+    data
+  })
+}
+
+export function updateManageContent(id, data) {
+  return request({
+    url: `/knowledge/${id}`,
+    method: 'put',
+    data
+  })
+}
+
+export function publishManageContent(id) {
+  return request({
+    url: `/knowledge/${id}/publish`,
+    method: 'post'
+  })
+}
+
+export function unpublishManageContent(id) {
+  return request({
+    url: `/knowledge/${id}/unpublish`,
+    method: 'post'
+  })
+}
+
+export function deleteManageContent(id) {
+  return request({
+    url: `/knowledge/${id}`,
+    method: 'delete'
+  })
+}

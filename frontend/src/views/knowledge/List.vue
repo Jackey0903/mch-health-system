@@ -1,5 +1,13 @@
 <template>
   <div class="knowledge-list-container">
+    <div class="page-header">
+      <div>
+        <h2>健康知识专区</h2>
+        <p>查看健康文章和视频课程，有疑问可直接发起在线咨询</p>
+      </div>
+      <el-button type="primary" @click="$router.push('/consultation/create')">咨询医生</el-button>
+    </div>
+
     <el-card class="filter-card">
       <el-form :inline="true" class="filter-form">
         <el-form-item label="分类">
@@ -25,6 +33,7 @@
           </div>
           <div class="content">
             <el-tag size="small" type="info">{{ item.category || '未分类' }}</el-tag>
+            <el-tag v-if="item.videoUrl" size="small" type="primary" class="video-tag">视频</el-tag>
             <h3>{{ item.title }}</h3>
             <p>{{ item.summary || '暂无摘要' }}</p>
             <div class="meta">
@@ -61,7 +70,7 @@ const router = useRouter()
 const loading = ref(false)
 const list = ref([])
 const total = ref(0)
-const categories = ['孕期保健', '产后护理', '儿童保健', '疫苗接种', '营养指导']
+const categories = ['孕期保健', '产后护理', '儿童保健', '疫苗接种', '营养指导', '视频课程']
 
 const query = reactive({
   page: 1,
@@ -115,6 +124,22 @@ onMounted(() => {
   margin-bottom: 20px;
 }
 
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.page-header h2 {
+  margin: 0 0 6px;
+}
+
+.page-header p {
+  margin: 0;
+  color: #909399;
+}
+
 .knowledge-card {
   cursor: pointer;
   margin-bottom: 20px;
@@ -133,6 +158,10 @@ onMounted(() => {
 
 .content h3 {
   margin: 12px 0 10px;
+}
+
+.video-tag {
+  margin-left: 8px;
 }
 
 .content p {

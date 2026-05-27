@@ -30,6 +30,7 @@
 
       <el-table :data="appointments" v-loading="loading" stripe>
         <el-table-column prop="serviceName" label="服务名称" width="160" />
+        <el-table-column prop="doctorName" label="预约医生" width="130" />
         <el-table-column prop="appointmentTime" label="预约时间" width="180" />
         <el-table-column prop="status" label="状态" width="120">
           <template #default="{ row }">
@@ -50,6 +51,16 @@
       <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
         <el-form-item label="服务名称">
           <span>{{ selectedService?.name }}</span>
+        </el-form-item>
+        <el-form-item label="预约医生" prop="doctorId">
+          <el-select v-model="form.doctorId" filterable placeholder="请选择服务医生" style="width: 100%">
+            <el-option
+              v-for="doctor in doctors"
+              :key="doctor.id"
+              :label="`${doctor.realName}${doctor.phone ? '（' + doctor.phone + '）' : ''}`"
+              :value="doctor.id"
+            />
+          </el-select>
         </el-form-item>
         <el-form-item label="预约时间" prop="appointmentTime">
           <el-date-picker v-model="form.appointmentTime" type="datetime" style="width: 100%" />
@@ -99,12 +110,14 @@ import {
   createAppointmentFeedback,
   getAppointments,
   getAppointmentFeedback,
+  getDoctors,
   getServices,
   getServicesByCategory
 } from '@/api/appointment'
 
 const activeCategory = ref('')
 const services = ref([])
+const doctors = ref([])
 const appointments = ref([])
 const loading = ref(false)
 const dialogVisible = ref(false)
@@ -116,6 +129,7 @@ const selectedAppointment = ref(null)
 const formRef = ref(null)
 
 const form = reactive({
+  doctorId: null,
   appointmentTime: '',
   notes: ''
 })
@@ -129,6 +143,7 @@ const feedbackForm = reactive({
 })
 
 const rules = {
+  doctorId: [{ required: true, message: '请选择预约医生', trigger: 'change' }],
   appointmentTime: [{ required: true, message: '请选择预约时间', trigger: 'change' }]
 }
 
@@ -151,6 +166,11 @@ const loadServices = async () => {
   services.value = res.data || []
 }
 
+const loadDoctors = async () => {
+  const res = await getDoctors()
+  doctors.value = res.data || []
+}
+
 const loadAppointments = async () => {
   loading.value = true
   try {
@@ -163,6 +183,7 @@ const loadAppointments = async () => {
 
 const selectService = (service) => {
   selectedService.value = service
+  form.doctorId = doctors.value[0]?.id || null
   form.appointmentTime = ''
   form.notes = ''
   dialogVisible.value = true
@@ -178,6 +199,7 @@ const handleSubmit = async () => {
     const formattedTime = `${appointmentTime.getFullYear()}-${String(appointmentTime.getMonth() + 1).padStart(2, '0')}-${String(appointmentTime.getDate()).padStart(2, '0')}T${String(appointmentTime.getHours()).padStart(2, '0')}:${String(appointmentTime.getMinutes()).padStart(2, '0')}:${String(appointmentTime.getSeconds()).padStart(2, '0')}`
     const payload = {
       serviceId: selectedService.value.id,
+      doctorId: form.doctorId,
       appointmentTime: formattedTime,
       notes: form.notes
     }
@@ -241,6 +263,7 @@ const submitFeedback = async () => {
 
 onMounted(() => {
   loadServices()
+  loadDoctors()
   loadAppointments()
 })
 </script>

@@ -37,9 +37,12 @@ mch-health-system/
 │   ├── vite.config.js
 │   └── nginx.conf
 ├── docker-compose.yml            # 一键启动编排文件
-├── start.sh                      # 启动脚本
-├── stop.sh                       # 停止脚本
-├── reset-demo.sh                 # 重置数据库并重建演示环境
+├── start.sh                      # macOS/Linux 启动脚本
+├── stop.sh                       # macOS/Linux 停止脚本
+├── reset-demo.sh                 # macOS/Linux 重置演示环境
+├── start.bat                     # Windows 一键启动脚本
+├── stop.bat                      # Windows 停止脚本
+├── reset-demo.bat                # Windows 重置演示环境
 └── database/
     └── schema.sql               # 数据库结构参考
 ```
@@ -69,6 +72,8 @@ mch-health-system/
 
 - Docker Compose
 - Nginx
+
+客户端部署只依赖 Docker Desktop。后端 Maven 构建、前端 Node 构建、MySQL、Nginx 都由 Docker 自动完成，客户电脑不需要单独安装 Java、Maven、Node.js 或 MySQL。
 
 ---
 
@@ -125,6 +130,18 @@ docker info
 
 ### 5.2 进入项目目录
 
+Windows 客户机可以直接解压项目文件夹，然后双击：
+
+```text
+start.bat
+```
+
+脚本会自动启动 Docker Compose，并在服务就绪后打开 `http://localhost:3000`。
+
+如果 Windows 首次运行较慢，属于正常情况，Docker 需要拉取基础镜像并完成后端、前端构建。
+
+macOS/Linux 使用下面的命令行方式：
+
 ```bash
 cd /Users/jack/work/外包/基于\ Java\ 的妇幼健康信息管理的设计与实现/mch-health-system
 ```
@@ -136,6 +153,14 @@ chmod +x start.sh stop.sh reset-demo.sh
 ```
 
 ### 5.3 正常启动
+
+Windows：
+
+```text
+双击 start.bat
+```
+
+macOS/Linux：
 
 ```bash
 ./start.sh
@@ -170,6 +195,14 @@ chmod +x start.sh stop.sh reset-demo.sh
 
 平时正常启动：
 
+Windows：
+
+```text
+双击 start.bat
+```
+
+macOS/Linux：
+
 ```bash
 ./start.sh
 ```
@@ -183,11 +216,27 @@ chmod +x start.sh stop.sh reset-demo.sh
 
 强制重建命令：
 
+Windows：
+
+```bat
+start.bat --build
+```
+
+macOS/Linux：
+
 ```bash
 ./start.sh --build
 ```
 
 ### 5.6 停止系统
+
+Windows：
+
+```text
+双击 stop.bat
+```
+
+macOS/Linux：
 
 ```bash
 ./stop.sh
@@ -198,6 +247,14 @@ chmod +x start.sh stop.sh reset-demo.sh
 ### 5.7 重置演示数据
 
 如果你把测试数据改乱了，或者想恢复默认账号和默认演示数据，执行：
+
+Windows：
+
+```text
+双击 reset-demo.bat
+```
+
+macOS/Linux：
 
 ```bash
 ./reset-demo.sh
@@ -210,7 +267,7 @@ chmod +x start.sh stop.sh reset-demo.sh
 3. 重新构建并启动容器
 4. 重新生成默认演示数据
 
-注意：这会清空你当前 MySQL 容器中的数据。
+注意：这会清空你当前 MySQL 容器中的数据和上传的演示文件。正常停止系统不会清空数据，数据库和上传文件会保存在 Docker volume 中。
 
 ---
 

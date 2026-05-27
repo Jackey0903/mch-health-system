@@ -85,6 +85,11 @@ const routes = [
         component: () => import('@/views/doctor/ChildList.vue')
       },
       {
+        path: 'doctor/knowledge-manage',
+        name: 'DoctorKnowledgeManage',
+        component: () => import('@/views/admin/ContentManage.vue')
+      },
+      {
         path: 'admin/user-manage',
         name: 'AdminUserManage',
         component: () => import('@/views/admin/UserManage.vue')

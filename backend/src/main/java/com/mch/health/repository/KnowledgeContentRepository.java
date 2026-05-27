@@ -19,6 +19,8 @@ public interface KnowledgeContentRepository extends JpaRepository<KnowledgeConte
 
     List<KnowledgeContent> findByCategoryAndPublishStatusOrderByPublishTimeDesc(String category, Integer publishStatus);
 
+    Page<KnowledgeContent> findByCreateUserIdOrderByCreateTimeDesc(Long createUserId, Pageable pageable);
+
     @Query("SELECT k FROM KnowledgeContent k WHERE k.publishStatus = 1 " +
            "AND (:keyword IS NULL OR :keyword = '' OR k.title LIKE %:keyword% OR k.tags LIKE %:keyword%)")
     Page<KnowledgeContent> search(@Param("keyword") String keyword, Pageable pageable);

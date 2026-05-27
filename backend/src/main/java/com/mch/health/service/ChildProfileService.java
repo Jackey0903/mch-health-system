@@ -28,7 +28,18 @@ public class ChildProfileService {
     public ChildProfile updateProfile(Long id, ChildProfile profileInfo) {
         ChildProfile profile = getProfileById(id);
         if (profileInfo.getName() != null) profile.setName(profileInfo.getName());
+        if (profileInfo.getGender() != null) profile.setGender(profileInfo.getGender());
         if (profileInfo.getBirthDate() != null) profile.setBirthDate(profileInfo.getBirthDate());
+        if (profileInfo.getBirthWeight() != null) profile.setBirthWeight(profileInfo.getBirthWeight());
+        if (profileInfo.getBirthLength() != null) profile.setBirthLength(profileInfo.getBirthLength());
+        if (profileInfo.getGestationalWeeks() != null) profile.setGestationalWeeks(profileInfo.getGestationalWeeks());
+        if (profileInfo.getBloodType() != null) profile.setBloodType(profileInfo.getBloodType());
+        if (profileInfo.getFatherName() != null) profile.setFatherName(profileInfo.getFatherName());
+        if (profileInfo.getFatherPhone() != null) profile.setFatherPhone(profileInfo.getFatherPhone());
+        if (profileInfo.getMotherName() != null) profile.setMotherName(profileInfo.getMotherName());
+        if (profileInfo.getMotherPhone() != null) profile.setMotherPhone(profileInfo.getMotherPhone());
+        if (profileInfo.getHomeAddress() != null) profile.setHomeAddress(profileInfo.getHomeAddress());
+        if (profileInfo.getRemark() != null) profile.setRemark(profileInfo.getRemark());
         return childProfileRepository.save(profile);
     }
 

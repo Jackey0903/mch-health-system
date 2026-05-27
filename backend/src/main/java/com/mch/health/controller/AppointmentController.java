@@ -9,6 +9,7 @@ import com.mch.health.entity.ServiceItem;
 import com.mch.health.entity.ServiceFeedback;
 import com.mch.health.service.AppointmentService;
 import com.mch.health.service.ServiceFeedbackService;
+import com.mch.health.service.UserService;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -22,10 +23,12 @@ public class AppointmentController {
 
     private final AppointmentService appointmentService;
     private final ServiceFeedbackService serviceFeedbackService;
+    private final UserService userService;
 
-    public AppointmentController(AppointmentService appointmentService, ServiceFeedbackService serviceFeedbackService) {
+    public AppointmentController(AppointmentService appointmentService, ServiceFeedbackService serviceFeedbackService, UserService userService) {
         this.appointmentService = appointmentService;
         this.serviceFeedbackService = serviceFeedbackService;
+        this.userService = userService;
     }
 
     @GetMapping("/services")
@@ -38,6 +41,14 @@ public class AppointmentController {
     public ApiResponse<List<ServiceItem>> getServicesByCategory(@PathVariable String category) {
         List<ServiceItem> services = appointmentService.getServicesByCategory(category);
         return ApiResponse.success(services);
+    }
+
+    @GetMapping("/doctors")
+    public ApiResponse<List<DoctorOption>> getDoctors() {
+        List<DoctorOption> doctors = userService.getDoctors().stream()
+                .map(user -> new DoctorOption(user.getId(), user.getRealName(), user.getPhone()))
+                .toList();
+        return ApiResponse.success(doctors);
     }
 
     @PostMapping
@@ -55,6 +66,11 @@ public class AppointmentController {
             appointment.setEndTime(dateTime.toLocalTime().plusHours(1));
         }
         appointment.setNotes(request.notes);
+        appointment.setDoctorId(request.doctorId);
+        appointment.setMaternalId(request.maternalId);
+        appointment.setChildId(request.childId);
+        appointment.setPatientName(request.patientName);
+        appointment.setPatientPhone(request.patientPhone);
         appointment.setStatus(0); // 待确认
         Appointment saved = appointmentService.createAppointment(userId, request.serviceId, appointment);
         return ApiResponse.success("预约成功", saved);
@@ -112,7 +128,14 @@ public class AppointmentController {
 
     public static class AppointmentRequest {
         public Long serviceId;
+        public Long doctorId;
+        public Long maternalId;
+        public Long childId;
         public String appointmentTime;
+        public String patientName;
+        public String patientPhone;
         public String notes;
     }
+
+    public record DoctorOption(Long id, String realName, String phone) {}
 }

@@ -131,14 +131,15 @@ const form = reactive({
 })
 
 const rules = {
-  checkupDate: [{ required: true, message: '请选择检查日期', trigger: 'change' }]
+  checkupDate: [{ required: true, message: '请选择检查日期', trigger: 'change' }],
+  gestationalWeeks: [{ required: true, message: '请输入孕周', trigger: 'change' }]
 }
 
 const showAddDialog = () => {
   Object.assign(form, {
     id: null,
     checkupDate: new Date().toISOString().split('T')[0],
-    gestationalWeeks: null,
+    gestationalWeeks: 1,
     weight: null,
     bloodPressure: '',
     fundalHeight: null,

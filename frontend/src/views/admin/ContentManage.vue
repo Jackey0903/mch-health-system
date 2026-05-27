@@ -3,7 +3,7 @@
     <el-card>
       <template #header>
         <div class="card-header">
-          <span>知识内容管理</span>
+          <span>{{ pageTitle }}</span>
           <el-button type="primary" @click="showAddDialog">添加内容</el-button>
         </div>
       </template>
@@ -11,6 +11,12 @@
       <el-table :data="tableData" v-loading="loading" stripe>
         <el-table-column prop="title" label="标题" min-width="200" />
         <el-table-column prop="category" label="分类" width="120" />
+        <el-table-column label="视频" width="80">
+          <template #default="{ row }">
+            <el-tag v-if="row.videoUrl" type="primary" size="small">视频</el-tag>
+            <span v-else>-</span>
+          </template>
+        </el-table-column>
         <el-table-column prop="viewCount" label="浏览量" width="100" />
         <el-table-column prop="publishStatus" label="状态" width="100">
           <template #default="{ row }">
@@ -69,6 +75,14 @@
             <el-option label="儿童保健" value="儿童保健" />
             <el-option label="疫苗接种" value="疫苗接种" />
             <el-option label="营养指导" value="营养指导" />
+            <el-option label="视频课程" value="视频课程" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="目标人群" prop="targetGroup">
+          <el-select v-model="form.targetGroup" clearable placeholder="请选择目标人群" style="width: 100%">
+            <el-option label="孕产妇" :value="1" />
+            <el-option label="儿童家长" :value="2" />
+            <el-option label="全部用户" :value="3" />
           </el-select>
         </el-form-item>
         <el-form-item label="摘要" prop="summary">
@@ -78,10 +92,30 @@
           <el-input v-model="form.content" type="textarea" :rows="8" />
         </el-form-item>
         <el-form-item label="封面地址" prop="coverImage">
-          <el-input v-model="form.coverImage" placeholder="可选：封面图片URL" />
+          <div class="upload-row">
+            <el-input v-model="form.coverImage" placeholder="可选：封面图片URL或上传封面" />
+            <el-upload
+              :auto-upload="false"
+              :show-file-list="false"
+              accept="image/*"
+              :on-change="handleCoverUpload"
+            >
+              <el-button :loading="uploadingCover">上传封面</el-button>
+            </el-upload>
+          </div>
         </el-form-item>
         <el-form-item label="视频地址" prop="videoUrl">
-          <el-input v-model="form.videoUrl" placeholder="可选：视频文件URL" />
+          <div class="upload-row">
+            <el-input v-model="form.videoUrl" placeholder="可选：视频文件URL或上传视频" />
+            <el-upload
+              :auto-upload="false"
+              :show-file-list="false"
+              accept="video/*"
+              :on-change="handleVideoUpload"
+            >
+              <el-button :loading="uploadingVideo">上传视频</el-button>
+            </el-upload>
+          </div>
         </el-form-item>
         <el-form-item label="标签" prop="tags">
           <el-input v-model="form.tags" placeholder="多个标签用逗号分隔" />
@@ -96,7 +130,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   getContentList,
@@ -106,7 +140,18 @@ import {
   unpublishContent,
   deleteContent
 } from '@/api/admin'
+import {
+  getManageContentList,
+  createManageContent,
+  updateManageContent,
+  publishManageContent,
+  unpublishManageContent,
+  deleteManageContent
+} from '@/api/knowledge'
+import { uploadImage, uploadVideo } from '@/api/upload'
+import { useUserStore } from '@/stores/user'
 
+const userStore = useUserStore()
 const loading = ref(false)
 const tableData = ref([])
 const page = ref(1)
@@ -115,12 +160,17 @@ const total = ref(0)
 const dialogVisible = ref(false)
 const isEdit = ref(false)
 const saving = ref(false)
+const uploadingCover = ref(false)
+const uploadingVideo = ref(false)
 const formRef = ref(null)
+const isDoctorManage = computed(() => userStore.userRole === 'doctor')
+const pageTitle = computed(() => isDoctorManage.value ? '发布健康知识' : '知识内容管理')
 
 const form = reactive({
   id: null,
   title: '',
   category: '',
+  targetGroup: null,
   summary: '',
   content: '',
   tags: '',
@@ -136,7 +186,7 @@ const rules = {
 
 const showAddDialog = () => {
   isEdit.value = false
-  Object.assign(form, { id: null, title: '', category: '', summary: '', content: '', tags: '', coverImage: '', videoUrl: '' })
+  Object.assign(form, { id: null, title: '', category: '', targetGroup: null, summary: '', content: '', tags: '', coverImage: '', videoUrl: '' })
   dialogVisible.value = true
 }
 
@@ -153,8 +203,8 @@ const handleSave = async () => {
   saving.value = true
   try {
     const res = isEdit.value
-      ? await updateContent(form.id, form)
-      : await createContent(form)
+      ? await updateCurrentContent(form.id, form)
+      : await createCurrentContent(form)
     if (res.code === 200) {
       dialogVisible.value = false
       ElMessage.success('保存成功')
@@ -171,7 +221,7 @@ const handleSave = async () => {
 
 const handlePublish = async (id) => {
   try {
-    const res = await publishContent(id)
+    const res = await publishCurrentContent(id)
     if (res.code === 200) {
       ElMessage.success('发布成功')
       loadData()
@@ -183,7 +233,7 @@ const handlePublish = async (id) => {
 
 const handleUnpublish = async (id) => {
   try {
-    const res = await unpublishContent(id)
+    const res = await unpublishCurrentContent(id)
     if (res.code === 200) {
       ElMessage.success('已下架')
       loadData()
@@ -196,7 +246,7 @@ const handleUnpublish = async (id) => {
 const handleDelete = (id) => {
   ElMessageBox.confirm('确定要删除该内容吗？', '提示', { type: 'warning' })
     .then(async () => {
-      const res = await deleteContent(id)
+      const res = await deleteCurrentContent(id)
       if (res.code === 200) {
         ElMessage.success('删除成功')
         loadData()
@@ -208,7 +258,7 @@ const handleDelete = (id) => {
 const loadData = async () => {
   loading.value = true
   try {
-    const res = await getContentList({ page: page.value, size: size.value })
+    const res = await getCurrentContentList({ page: page.value, size: size.value })
     if (res.code === 200) {
       tableData.value = res.data?.list || []
       total.value = res.data?.total || 0
@@ -217,6 +267,60 @@ const loadData = async () => {
     console.error('获取数据失败', error)
   } finally {
     loading.value = false
+  }
+}
+
+const getCurrentContentList = (params) => (
+  isDoctorManage.value ? getManageContentList(params) : getContentList(params)
+)
+
+const createCurrentContent = (data) => (
+  isDoctorManage.value ? createManageContent(data) : createContent(data)
+)
+
+const updateCurrentContent = (id, data) => (
+  isDoctorManage.value ? updateManageContent(id, data) : updateContent(id, data)
+)
+
+const publishCurrentContent = (id) => (
+  isDoctorManage.value ? publishManageContent(id) : publishContent(id)
+)
+
+const unpublishCurrentContent = (id) => (
+  isDoctorManage.value ? unpublishManageContent(id) : unpublishContent(id)
+)
+
+const deleteCurrentContent = (id) => (
+  isDoctorManage.value ? deleteManageContent(id) : deleteContent(id)
+)
+
+const handleCoverUpload = async (uploadFile) => {
+  const file = uploadFile.raw
+  if (!file) return
+  uploadingCover.value = true
+  try {
+    const res = await uploadImage(file)
+    if (res.code === 200) {
+      form.coverImage = res.data.url
+      ElMessage.success('封面上传成功')
+    }
+  } finally {
+    uploadingCover.value = false
+  }
+}
+
+const handleVideoUpload = async (uploadFile) => {
+  const file = uploadFile.raw
+  if (!file) return
+  uploadingVideo.value = true
+  try {
+    const res = await uploadVideo(file)
+    if (res.code === 200) {
+      form.videoUrl = res.data.url
+      ElMessage.success('视频上传成功')
+    }
+  } finally {
+    uploadingVideo.value = false
   }
 }
 
@@ -239,5 +343,12 @@ onMounted(() => {
 .pagination {
   margin-top: 20px;
   justify-content: flex-end;
+}
+
+.upload-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  width: 100%;
 }
 </style>

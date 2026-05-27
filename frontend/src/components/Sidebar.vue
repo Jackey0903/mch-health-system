@@ -21,7 +21,7 @@
           <span>个人中心</span>
         </template>
         <el-menu-item index="/user/profile">个人资料</el-menu-item>
-        <el-menu-item index="/user/family">家庭成员</el-menu-item>
+        <el-menu-item index="/user/family">家庭管理</el-menu-item>
       </el-sub-menu>
 
       <!-- 孕产妇模块 -->
@@ -55,6 +55,17 @@
         <el-menu-item index="/appointment/list">预约列表</el-menu-item>
       </el-sub-menu>
 
+      <!-- 健康服务模块 -->
+      <el-sub-menu index="health">
+        <template #title>
+          <el-icon><Collection /></el-icon>
+          <span>健康服务</span>
+        </template>
+        <el-menu-item index="/knowledge/list">健康知识专区</el-menu-item>
+        <el-menu-item index="/consultation/list">在线咨询</el-menu-item>
+        <el-menu-item index="/reminder/list">健康提醒</el-menu-item>
+      </el-sub-menu>
+
       <!-- 医护模块 - 仅医生和管理员可见 -->
       <el-sub-menu index="doctor" v-if="showDoctorMenu">
         <template #title>
@@ -64,6 +75,7 @@
         <el-menu-item index="/doctor/dashboard">工作台</el-menu-item>
         <el-menu-item index="/doctor/maternal-list">孕产妇列表</el-menu-item>
         <el-menu-item index="/doctor/child-list">儿童列表</el-menu-item>
+        <el-menu-item index="/doctor/knowledge-manage">发布健康知识</el-menu-item>
       </el-sub-menu>
 
       <!-- 管理模块 - 仅管理员可见 -->
@@ -91,7 +103,8 @@ import {
   Coffee, 
   Calendar, 
   Stethoscope, 
-  Setting 
+  Setting,
+  Collection
 } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 

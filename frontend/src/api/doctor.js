@@ -60,6 +60,13 @@ export function getDoctorAppointments(params) {
   })
 }
 
+export function getDoctorFeedbacks() {
+  return request({
+    url: '/doctor/feedbacks',
+    method: 'get'
+  })
+}
+
 // 确认预约
 export function confirmAppointment(id) {
   return request({

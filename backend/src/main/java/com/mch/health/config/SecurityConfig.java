@@ -2,6 +2,7 @@ package com.mch.health.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -37,8 +38,12 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/user/login", "/user/register").permitAll()
                 .requestMatchers("/error").permitAll()
-                .requestMatchers("/knowledge/list", "/knowledge/categories", "/knowledge/search", "/knowledge/hot", "/knowledge/recommend").permitAll()
-                .requestMatchers("/knowledge/{id}").permitAll()
+                .requestMatchers(HttpMethod.GET, "/knowledge/list", "/knowledge/category/**", "/knowledge/search", "/knowledge/hot", "/knowledge/recommend", "/knowledge/*").permitAll()
+                .requestMatchers("/knowledge/manage/**").hasAnyRole("DOCTOR", "ADMIN")
+                .requestMatchers(HttpMethod.POST, "/knowledge", "/knowledge/*/publish", "/knowledge/*/unpublish").hasAnyRole("DOCTOR", "ADMIN")
+                .requestMatchers(HttpMethod.PUT, "/knowledge/*").hasAnyRole("DOCTOR", "ADMIN")
+                .requestMatchers(HttpMethod.DELETE, "/knowledge/*").hasAnyRole("DOCTOR", "ADMIN")
+                .requestMatchers("/upload/**").hasAnyRole("DOCTOR", "ADMIN")
                 .requestMatchers("/admin/**").hasRole("ADMIN")
                 .requestMatchers("/doctor/**").hasAnyRole("DOCTOR", "ADMIN")
                 .anyRequest().authenticated()

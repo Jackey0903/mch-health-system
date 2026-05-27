@@ -9,11 +9,13 @@ import com.mch.health.entity.ChildProfile;
 import com.mch.health.entity.HealthReminder;
 import com.mch.health.entity.MaternalProfile;
 import com.mch.health.entity.DeliveryRecord;
+import com.mch.health.entity.ServiceFeedback;
 import com.mch.health.service.AppointmentService;
 import com.mch.health.service.HealthReminderService;
 import com.mch.health.service.MaternalProfileService;
 import com.mch.health.service.ChildProfileService;
 import com.mch.health.service.DeliveryRecordService;
+import com.mch.health.service.ServiceFeedbackService;
 import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -29,13 +31,15 @@ public class DoctorController {
     private final AppointmentService appointmentService;
     private final DeliveryRecordService deliveryRecordService;
     private final HealthReminderService healthReminderService;
+    private final ServiceFeedbackService serviceFeedbackService;
 
-    public DoctorController(MaternalProfileService maternalService, ChildProfileService childService, AppointmentService appointmentService, DeliveryRecordService deliveryRecordService, HealthReminderService healthReminderService) {
+    public DoctorController(MaternalProfileService maternalService, ChildProfileService childService, AppointmentService appointmentService, DeliveryRecordService deliveryRecordService, HealthReminderService healthReminderService, ServiceFeedbackService serviceFeedbackService) {
         this.maternalService = maternalService;
         this.childService = childService;
         this.appointmentService = appointmentService;
         this.deliveryRecordService = deliveryRecordService;
         this.healthReminderService = healthReminderService;
+        this.serviceFeedbackService = serviceFeedbackService;
     }
 
     @GetMapping("/maternal/list")
@@ -85,6 +89,11 @@ public class DoctorController {
             @RequestParam(defaultValue = "10") int size) {
         PageResponse<Appointment> response = appointmentService.getDoctorAppointments(doctorId, page, size);
         return ApiResponse.success(response);
+    }
+
+    @GetMapping("/feedbacks")
+    public ApiResponse<List<ServiceFeedback>> getDoctorFeedbacks(@AuthenticationPrincipal Long doctorId) {
+        return ApiResponse.success(serviceFeedbackService.getDoctorFeedbacks(doctorId));
     }
 
     @PutMapping("/appointment/{id}/confirm")

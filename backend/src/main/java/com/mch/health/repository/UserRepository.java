@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -19,4 +20,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     @Query("SELECT u FROM User u WHERE u.username = :account OR u.phone = :account")
     Optional<User> findByUsernameOrPhone(@Param("account") String account);
+
+    @Query("SELECT u FROM User u JOIN u.roles r WHERE r.roleKey = :roleKey AND u.status = 1 ORDER BY u.realName ASC")
+    List<User> findByRoleKey(@Param("roleKey") String roleKey);
 }

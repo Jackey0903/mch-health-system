@@ -3,8 +3,10 @@ package com.mch.health.service;
 import com.mch.health.dto.PageResponse;
 import com.mch.health.entity.Appointment;
 import com.mch.health.entity.ServiceItem;
+import com.mch.health.entity.User;
 import com.mch.health.repository.AppointmentRepository;
 import com.mch.health.repository.ServiceItemRepository;
+import com.mch.health.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -22,6 +24,7 @@ public class AppointmentService {
 
     private final AppointmentRepository appointmentRepository;
     private final ServiceItemRepository serviceItemRepository;
+    private final UserRepository userRepository;
 
     @Transactional
     public Appointment createAppointment(Long userId, Long serviceId, Appointment appointment) {
@@ -35,6 +38,7 @@ public class AppointmentService {
         appointment.setAppointmentNo("APT" + System.currentTimeMillis() + UUID.randomUUID().toString().substring(0, 4));
         appointment.setStatus(0);
         appointment.setServiceName(service.getName());
+        fillDoctorName(appointment);
         return appointmentRepository.save(appointment);
     }
 
@@ -44,6 +48,9 @@ public class AppointmentService {
         if (appointment.getStatus() == 4) throw new RuntimeException("已取消的预约不能修改");
         if (appointmentInfo.getAppointmentDate() != null)
             appointment.setAppointmentDate(appointmentInfo.getAppointmentDate());
+        if (appointmentInfo.getDoctorId() != null)
+            appointment.setDoctorId(appointmentInfo.getDoctorId());
+        fillDoctorName(appointment);
         if (appointmentInfo.getRemark() != null)
             appointment.setRemark(appointmentInfo.getRemark());
         return appointmentRepository.save(appointment);
@@ -117,5 +124,19 @@ public class AppointmentService {
         if (appointment.getServiceId() != null && (appointment.getServiceName() == null || appointment.getServiceName().isBlank())) {
             serviceItemRepository.findById(appointment.getServiceId()).ifPresent(service -> appointment.setServiceName(service.getName()));
         }
+        fillDoctorName(appointment);
+    }
+
+    private void fillDoctorName(Appointment appointment) {
+        if (appointment.getDoctorId() == null) {
+            return;
+        }
+        User doctor = userRepository.findById(appointment.getDoctorId())
+                .orElseThrow(() -> new RuntimeException("选择的医生不存在"));
+        boolean doctorRole = doctor.getRoles().stream().anyMatch(role -> "doctor".equals(role.getRoleKey()));
+        if (!doctorRole) {
+            throw new RuntimeException("请选择有效医生");
+        }
+        appointment.setDoctorName(doctor.getRealName());
     }
 }

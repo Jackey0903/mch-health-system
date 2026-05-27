@@ -42,6 +42,15 @@ public class ServiceFeedback {
 
     private Integer status = 1;
 
+    @Transient
+    private String serviceName;
+
+    @Transient
+    private String patientName;
+
+    @Transient
+    private LocalDateTime appointmentTime;
+
     @Column(updatable = false)
     private LocalDateTime createTime;
 

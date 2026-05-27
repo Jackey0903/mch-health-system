@@ -12,7 +12,7 @@
             </div>
           </div>
           <el-button
-            v-if="consultation.status === 1 || consultation.status === 2"
+            v-if="!isDoctor && (consultation.status === 1 || consultation.status === 2)"
             type="danger"
             plain
             @click="handleClose"
@@ -36,6 +36,19 @@
           {{ consultation.evaluation || (consultation.rating ? `已评分 ${consultation.rating} 星` : '暂未评价') }}
         </el-descriptions-item>
       </el-descriptions>
+
+      <div class="reply-box" v-if="isDoctor && consultation.status === 1">
+        <h3>医生回复</h3>
+        <el-input
+          v-model="replyContent"
+          type="textarea"
+          :rows="5"
+          maxlength="1000"
+          show-word-limit
+          placeholder="请输入回复内容"
+        />
+        <el-button type="primary" :loading="replying" style="margin-top: 12px" @click="submitReply">提交回复</el-button>
+      </div>
 
       <div class="rating-box" v-if="consultation.status === 2 && !consultation.rating">
         <h3>咨询评价</h3>
@@ -61,13 +74,18 @@
 import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { closeConsultation, getConsultationDetail, rateConsultation } from '@/api/consultation'
+import { closeConsultation, getConsultationDetail, rateConsultation, replyConsultation } from '@/api/consultation'
+import { useUserStore } from '@/stores/user'
 
 const route = useRoute()
+const userStore = useUserStore()
 const loading = ref(false)
 const consultation = ref(null)
 const rating = ref(5)
 const ratingComment = ref('')
+const replyContent = ref('')
+const replying = ref(false)
+const isDoctor = userStore.userRole === 'doctor' || userStore.userRole === 'admin'
 
 const statusText = (status) => ({
   1: '待回复',
@@ -123,6 +141,25 @@ const submitRating = async () => {
   }
 }
 
+const submitReply = async () => {
+  if (!replyContent.value.trim()) {
+    ElMessage.warning('请输入回复内容')
+    return
+  }
+  replying.value = true
+  try {
+    const res = await replyConsultation(consultation.value.id, { reply: replyContent.value })
+    if (res.code === 200) {
+      ElMessage.success('回复成功')
+      consultation.value = res.data
+    }
+  } catch {
+    ElMessage.error('回复失败')
+  } finally {
+    replying.value = false
+  }
+}
+
 onMounted(() => {
   loadDetail()
 })
@@ -158,6 +195,10 @@ onMounted(() => {
 }
 
 .rating-box {
+  margin-top: 24px;
+}
+
+.reply-box {
   margin-top: 24px;
 }
 </style>

@@ -68,20 +68,107 @@
         </el-card>
       </el-col>
     </el-row>
+
+    <el-card class="work-card">
+      <template #header>
+        <div class="card-header">
+          <span>待回复在线咨询</span>
+          <el-tag type="warning">{{ pendingConsultations.length }} 条</el-tag>
+        </div>
+      </template>
+      <el-table :data="pendingConsultations" max-height="320" stripe>
+        <el-table-column prop="title" label="咨询标题" min-width="220" />
+        <el-table-column prop="category" label="分类" width="130" />
+        <el-table-column prop="content" label="问题描述" min-width="260" show-overflow-tooltip />
+        <el-table-column prop="createTime" label="提交时间" width="180" />
+        <el-table-column label="操作" width="180">
+          <template #default="{ row }">
+            <el-button type="primary" link @click="openConsultationReply(row)">回复</el-button>
+            <el-button link @click="goToConsultation(row.id)">详情</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <el-empty v-if="pendingConsultations.length === 0" description="暂无待回复咨询" />
+    </el-card>
+
+    <el-card class="work-card">
+      <template #header>
+        <div class="card-header">
+          <span>服务评价</span>
+          <el-tag type="success">{{ feedbacks.length }} 条</el-tag>
+        </div>
+      </template>
+      <el-table :data="feedbacks" max-height="320" stripe>
+        <el-table-column prop="serviceName" label="服务项目" min-width="160" />
+        <el-table-column prop="patientName" label="服务对象" width="120" />
+        <el-table-column prop="rating" label="评分" width="140">
+          <template #default="{ row }">
+            <el-rate :model-value="row.rating" disabled />
+          </template>
+        </el-table-column>
+        <el-table-column prop="content" label="评价内容" min-width="260" show-overflow-tooltip />
+        <el-table-column prop="reply" label="医生回复" min-width="220" show-overflow-tooltip />
+        <el-table-column label="操作" width="130">
+          <template #default="{ row }">
+            <el-button type="primary" link @click="openFeedbackReply(row)">{{ row.reply ? '修改回复' : '回复评价' }}</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <el-empty v-if="feedbacks.length === 0" description="暂无服务评价" />
+    </el-card>
+
+    <el-dialog v-model="consultationReplyVisible" title="回复在线咨询" width="620px">
+      <el-descriptions v-if="selectedConsultation" :column="1" border class="dialog-desc">
+        <el-descriptions-item label="咨询标题">{{ selectedConsultation.title }}</el-descriptions-item>
+        <el-descriptions-item label="问题描述">{{ selectedConsultation.content }}</el-descriptions-item>
+      </el-descriptions>
+      <el-input
+        v-model="consultationReply"
+        type="textarea"
+        :rows="5"
+        maxlength="1000"
+        show-word-limit
+        placeholder="请输入医生回复"
+      />
+      <template #footer>
+        <el-button @click="consultationReplyVisible = false">取消</el-button>
+        <el-button type="primary" :loading="replyingConsultation" @click="submitConsultationReply">提交回复</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="feedbackReplyVisible" title="回复服务评价" width="560px">
+      <el-input
+        v-model="feedbackReply"
+        type="textarea"
+        :rows="4"
+        maxlength="500"
+        show-word-limit
+        placeholder="请输入评价回复"
+      />
+      <template #footer>
+        <el-button @click="feedbackReplyVisible = false">取消</el-button>
+        <el-button type="primary" :loading="replyingFeedback" @click="submitFeedbackReply">提交回复</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { replyAppointmentFeedback } from '@/api/appointment'
+import { getPendingConsultations, replyConsultation } from '@/api/consultation'
 import {
   completeAppointment,
   confirmAppointment,
   getDoctorAppointments,
+  getDoctorFeedbacks,
   getHighRiskMaternal,
   getStatistics
 } from '@/api/doctor'
 
+const router = useRouter()
 const statistics = reactive({
   maternalCount: 0,
   highRiskCount: 0,
@@ -91,6 +178,16 @@ const statistics = reactive({
 
 const highRiskList = ref([])
 const appointments = ref([])
+const pendingConsultations = ref([])
+const feedbacks = ref([])
+const consultationReplyVisible = ref(false)
+const feedbackReplyVisible = ref(false)
+const selectedConsultation = ref(null)
+const selectedFeedback = ref(null)
+const consultationReply = ref('')
+const feedbackReply = ref('')
+const replyingConsultation = ref(false)
+const replyingFeedback = ref(false)
 
 const loadStatistics = async () => {
   const res = await getStatistics()
@@ -113,6 +210,20 @@ const loadAppointments = async () => {
   }
 }
 
+const loadPendingConsultations = async () => {
+  const res = await getPendingConsultations()
+  if (res.code === 200) {
+    pendingConsultations.value = res.data || []
+  }
+}
+
+const loadFeedbacks = async () => {
+  const res = await getDoctorFeedbacks()
+  if (res.code === 200) {
+    feedbacks.value = res.data || []
+  }
+}
+
 const handleConfirm = async (id) => {
   const res = await confirmAppointment(id)
   if (res.code === 200) {
@@ -129,10 +240,64 @@ const handleComplete = async (id) => {
   }
 }
 
+const openConsultationReply = (row) => {
+  selectedConsultation.value = row
+  consultationReply.value = row.reply || ''
+  consultationReplyVisible.value = true
+}
+
+const submitConsultationReply = async () => {
+  if (!selectedConsultation.value || !consultationReply.value.trim()) {
+    ElMessage.warning('请输入回复内容')
+    return
+  }
+  replyingConsultation.value = true
+  try {
+    const res = await replyConsultation(selectedConsultation.value.id, { reply: consultationReply.value })
+    if (res.code === 200) {
+      ElMessage.success('咨询已回复')
+      consultationReplyVisible.value = false
+      loadPendingConsultations()
+    }
+  } finally {
+    replyingConsultation.value = false
+  }
+}
+
+const goToConsultation = (id) => {
+  router.push(`/consultation/detail/${id}`)
+}
+
+const openFeedbackReply = (row) => {
+  selectedFeedback.value = row
+  feedbackReply.value = row.reply || ''
+  feedbackReplyVisible.value = true
+}
+
+const submitFeedbackReply = async () => {
+  if (!selectedFeedback.value || !feedbackReply.value.trim()) {
+    ElMessage.warning('请输入回复内容')
+    return
+  }
+  replyingFeedback.value = true
+  try {
+    const res = await replyAppointmentFeedback(selectedFeedback.value.appointmentId, { reply: feedbackReply.value })
+    if (res.code === 200) {
+      ElMessage.success('评价已回复')
+      feedbackReplyVisible.value = false
+      loadFeedbacks()
+    }
+  } finally {
+    replyingFeedback.value = false
+  }
+}
+
 onMounted(() => {
   loadStatistics()
   loadHighRisk()
   loadAppointments()
+  loadPendingConsultations()
+  loadFeedbacks()
 })
 </script>
 
@@ -157,5 +322,13 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
+}
+
+.work-card {
+  margin-top: 20px;
+}
+
+.dialog-desc {
+  margin-bottom: 16px;
 }
 </style>

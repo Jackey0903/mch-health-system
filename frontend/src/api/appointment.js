@@ -16,6 +16,14 @@ export function getServicesByCategory(category) {
   })
 }
 
+// 获取可预约医生
+export function getDoctors() {
+  return request({
+    url: '/appointment/doctors',
+    method: 'get'
+  })
+}
+
 // 创建预约
 export function createAppointment(data) {
   return request({

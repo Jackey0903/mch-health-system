@@ -8,6 +8,11 @@ server:
 spring:
   application:
     name: mch-health-system
+
+  servlet:
+    multipart:
+      max-file-size: 200MB
+      max-request-size: 220MB
   
   # 数据源配置
   datasource:

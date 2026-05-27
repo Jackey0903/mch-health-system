@@ -5,12 +5,14 @@ import com.mch.health.dto.ServiceFeedbackRequest;
 import com.mch.health.entity.Appointment;
 import com.mch.health.entity.ServiceFeedback;
 import com.mch.health.repository.AppointmentRepository;
+import com.mch.health.repository.ServiceItemRepository;
 import com.mch.health.repository.ServiceFeedbackRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -19,9 +21,16 @@ public class ServiceFeedbackService {
 
     private final ServiceFeedbackRepository serviceFeedbackRepository;
     private final AppointmentRepository appointmentRepository;
+    private final ServiceItemRepository serviceItemRepository;
 
     public Optional<ServiceFeedback> getByAppointmentId(Long appointmentId) {
-        return serviceFeedbackRepository.findByAppointmentId(appointmentId);
+        return serviceFeedbackRepository.findByAppointmentId(appointmentId).map(this::fillDisplayFields);
+    }
+
+    public List<ServiceFeedback> getDoctorFeedbacks(Long doctorId) {
+        List<ServiceFeedback> feedbacks = serviceFeedbackRepository.findVisibleForDoctor(doctorId);
+        feedbacks.forEach(this::fillDisplayFields);
+        return feedbacks;
     }
 
     @Transactional
@@ -55,10 +64,27 @@ public class ServiceFeedbackService {
     public ServiceFeedback replyFeedback(Long replyUserId, Long appointmentId, ServiceFeedbackReplyRequest request) {
         ServiceFeedback feedback = serviceFeedbackRepository.findByAppointmentId(appointmentId)
                 .orElseThrow(() -> new RuntimeException("服务评价不存在"));
+        Appointment appointment = appointmentRepository.findById(appointmentId)
+                .orElseThrow(() -> new RuntimeException("预约不存在"));
+        if (appointment.getDoctorId() != null && !appointment.getDoctorId().equals(replyUserId)) {
+            throw new RuntimeException("无权回复该预约评价");
+        }
         feedback.setReply(request.getReply());
         feedback.setReplyTime(LocalDateTime.now());
         feedback.setReplyUserId(replyUserId);
         feedback.setStatus(2);
-        return serviceFeedbackRepository.save(feedback);
+        return fillDisplayFields(serviceFeedbackRepository.save(feedback));
+    }
+
+    private ServiceFeedback fillDisplayFields(ServiceFeedback feedback) {
+        appointmentRepository.findById(feedback.getAppointmentId()).ifPresent(appointment -> {
+            feedback.setPatientName(appointment.getPatientName());
+            feedback.setAppointmentTime(appointment.getAppointmentTime());
+            if (appointment.getServiceId() != null) {
+                serviceItemRepository.findById(appointment.getServiceId())
+                        .ifPresent(service -> feedback.setServiceName(service.getName()));
+            }
+        });
+        return feedback;
     }
 }
