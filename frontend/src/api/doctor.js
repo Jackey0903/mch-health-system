@@ -17,6 +17,74 @@ export function getMaternalList(params) {
   })
 }
 
+export function getParentUsers() {
+  return request({
+    url: '/doctor/parents',
+    method: 'get'
+  })
+}
+
+export function createMaternalProfile(data) {
+  return request({
+    url: '/doctor/maternal',
+    method: 'post',
+    data
+  })
+}
+
+export function updateMaternalProfile(id, data) {
+  return request({
+    url: `/doctor/maternal/${id}`,
+    method: 'put',
+    data
+  })
+}
+
+export function bindMaternalParent(id, userId) {
+  return request({
+    url: `/doctor/maternal/${id}/bind-parent`,
+    method: 'put',
+    params: { userId }
+  })
+}
+
+export function unbindMaternalParent(id) {
+  return request({
+    url: `/doctor/maternal/${id}/unbind-parent`,
+    method: 'put'
+  })
+}
+
+export function getMaternalCheckups(maternalId) {
+  return request({
+    url: `/doctor/maternal/${maternalId}/checkups`,
+    method: 'get'
+  })
+}
+
+export function addMaternalCheckup(maternalId, data) {
+  return request({
+    url: `/doctor/maternal/${maternalId}/checkup`,
+    method: 'post',
+    data
+  })
+}
+
+export function updateMaternalCheckup(maternalId, id, data) {
+  return request({
+    url: `/doctor/maternal/${maternalId}/checkup/${id}`,
+    method: 'put',
+    data
+  })
+}
+
+export function deleteMaternalCheckup(maternalId, id) {
+  return request({
+    url: `/doctor/maternal/${maternalId}/checkup/${id}`,
+    method: 'delete'
+  })
+}
+
 // 高危孕产妇
 export function getHighRiskMaternal() {
   return request({

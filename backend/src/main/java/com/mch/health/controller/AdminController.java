@@ -4,8 +4,12 @@ import com.mch.health.dto.ApiResponse;
 import com.mch.health.dto.PageResponse;
 import com.mch.health.entity.KnowledgeContent;
 import com.mch.health.entity.Role;
+import com.mch.health.entity.ServiceItem;
+import com.mch.health.entity.SystemIssue;
 import com.mch.health.entity.User;
 import com.mch.health.service.AdminService;
+import com.mch.health.service.SystemIssueService;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -15,9 +19,11 @@ import java.util.List;
 public class AdminController {
 
     private final AdminService adminService;
+    private final SystemIssueService systemIssueService;
 
-    public AdminController(AdminService adminService) {
+    public AdminController(AdminService adminService, SystemIssueService systemIssueService) {
         this.adminService = adminService;
+        this.systemIssueService = systemIssueService;
     }
 
     @GetMapping("/users")
@@ -100,5 +106,65 @@ public class AdminController {
     public ApiResponse<Void> deleteContent(@PathVariable Long id) {
         adminService.deleteContent(id);
         return ApiResponse.success("删除成功", null);
+    }
+
+    @GetMapping("/service-items")
+    public ApiResponse<PageResponse<ServiceItem>> getServiceItems(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String category,
+            @RequestParam(required = false) Integer status,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        PageResponse<ServiceItem> response = adminService.getServiceItemList(keyword, category, status, page, size);
+        return ApiResponse.success(response);
+    }
+
+    @PostMapping("/service-item")
+    public ApiResponse<ServiceItem> createServiceItem(@RequestBody ServiceItem serviceItem) {
+        ServiceItem saved = adminService.createServiceItem(serviceItem);
+        return ApiResponse.success("创建成功", saved);
+    }
+
+    @PutMapping("/service-item/{id}")
+    public ApiResponse<ServiceItem> updateServiceItem(@PathVariable Long id, @RequestBody ServiceItem serviceItem) {
+        ServiceItem saved = adminService.updateServiceItem(id, serviceItem);
+        return ApiResponse.success("更新成功", saved);
+    }
+
+    @PutMapping("/service-item/{id}/status")
+    public ApiResponse<Void> updateServiceItemStatus(@PathVariable Long id, @RequestParam Integer status) {
+        adminService.updateServiceItemStatus(id, status);
+        return ApiResponse.success("更新成功", null);
+    }
+
+    @DeleteMapping("/service-item/{id}")
+    public ApiResponse<Void> deleteServiceItem(@PathVariable Long id) {
+        adminService.deleteServiceItem(id);
+        return ApiResponse.success("删除成功", null);
+    }
+
+    @GetMapping("/system-issues")
+    public ApiResponse<PageResponse<SystemIssue>> getSystemIssues(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) Integer status,
+            @RequestParam(required = false) String category,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        PageResponse<SystemIssue> response = systemIssueService.searchIssues(keyword, status, category, page, size);
+        return ApiResponse.success(response);
+    }
+
+    @GetMapping("/system-issues/{id}")
+    public ApiResponse<SystemIssue> getSystemIssue(@PathVariable Long id) {
+        return ApiResponse.success(systemIssueService.getIssue(id));
+    }
+
+    @PutMapping("/system-issues/{id}/handle")
+    public ApiResponse<SystemIssue> handleSystemIssue(
+            @AuthenticationPrincipal Long handlerId,
+            @PathVariable Long id,
+            @RequestBody SystemIssue handleInfo) {
+        SystemIssue saved = systemIssueService.handleIssue(id, handlerId, handleInfo);
+        return ApiResponse.success("处理结果已记录", saved);
     }
 }

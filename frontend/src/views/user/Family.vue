@@ -6,7 +6,7 @@
         <p>统一管理当前账户绑定的孕妇档案、儿童档案和家庭联系人</p>
       </div>
       <div class="header-actions">
-        <el-button type="primary" @click="openMaternalDialog">{{ maternalProfile ? '编辑孕妇档案' : '绑定孕妇' }}</el-button>
+        <el-button v-if="!maternalProfile" type="primary" @click="openMaternalDialog">填写孕妇基本信息</el-button>
         <el-button type="success" @click="openChildDialog()">绑定儿童</el-button>
         <el-button @click="showAddMemberDialog">添加家庭成员</el-button>
       </div>
@@ -35,7 +35,7 @@
           </el-descriptions>
 
           <el-empty v-else description="暂无绑定孕妇档案">
-            <el-button type="primary" @click="openMaternalDialog">立即绑定</el-button>
+            <el-button type="primary" @click="openMaternalDialog">立即填写</el-button>
           </el-empty>
         </el-card>
       </el-col>
@@ -136,7 +136,7 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="maternalDialogVisible" title="绑定孕妇档案" width="620px">
+    <el-dialog v-model="maternalDialogVisible" title="填写孕妇基本信息" width="520px">
       <el-form ref="maternalFormRef" :model="maternalForm" :rules="maternalRules" label-width="110px">
         <el-form-item label="姓名" prop="name">
           <el-input v-model="maternalForm.name" />
@@ -147,34 +147,10 @@
         <el-form-item label="手机号" prop="phone">
           <el-input v-model="maternalForm.phone" />
         </el-form-item>
-        <el-form-item label="末次月经" prop="lastMenstrualPeriod">
-          <el-date-picker v-model="maternalForm.lastMenstrualPeriod" type="date" value-format="YYYY-MM-DD" style="width: 100%" />
-        </el-form-item>
-        <el-row :gutter="16">
-          <el-col :span="12">
-            <el-form-item label="孕次" prop="gravidity">
-              <el-input-number v-model="maternalForm.gravidity" :min="0" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="产次" prop="parity">
-              <el-input-number v-model="maternalForm.parity" :min="0" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-form-item label="丈夫姓名" prop="husbandName">
-          <el-input v-model="maternalForm.husbandName" />
-        </el-form-item>
-        <el-form-item label="丈夫电话" prop="husbandPhone">
-          <el-input v-model="maternalForm.husbandPhone" />
-        </el-form-item>
-        <el-form-item label="既往病史" prop="medicalHistory">
-          <el-input v-model="maternalForm.medicalHistory" type="textarea" :rows="2" />
-        </el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="maternalDialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="saving" @click="saveMaternal">保存绑定</el-button>
+        <el-button type="primary" :loading="saving" @click="saveMaternal">保存</el-button>
       </template>
     </el-dialog>
 
@@ -249,13 +225,7 @@ const memberForm = reactive({
 const maternalForm = reactive({
   name: '',
   birthDate: '',
-  phone: '',
-  husbandName: '',
-  husbandPhone: '',
-  lastMenstrualPeriod: '',
-  gravidity: 1,
-  parity: 0,
-  medicalHistory: ''
+  phone: ''
 })
 
 const childForm = reactive({
@@ -276,8 +246,7 @@ const memberRules = {
 const maternalRules = {
   name: [{ required: true, message: '请输入姓名', trigger: 'blur' }],
   birthDate: [{ required: true, message: '请选择出生日期', trigger: 'change' }],
-  phone: [{ required: true, message: '请输入手机号', trigger: 'blur' }],
-  lastMenstrualPeriod: [{ required: true, message: '请选择末次月经', trigger: 'change' }]
+  phone: [{ required: true, message: '请输入手机号', trigger: 'blur' }]
 }
 
 const childRules = {
@@ -331,15 +300,9 @@ const handleDelete = (id) => {
 
 const openMaternalDialog = () => {
   Object.assign(maternalForm, {
-    name: maternalProfile.value?.name || '',
-    birthDate: maternalProfile.value?.birthDate || '',
-    phone: maternalProfile.value?.phone || '',
-    husbandName: maternalProfile.value?.husbandName || '',
-    husbandPhone: maternalProfile.value?.husbandPhone || '',
-    lastMenstrualPeriod: maternalProfile.value?.lastMenstrualPeriod || '',
-    gravidity: maternalProfile.value?.gravidity ?? 1,
-    parity: maternalProfile.value?.parity ?? 0,
-    medicalHistory: maternalProfile.value?.medicalHistory || ''
+    name: '',
+    birthDate: '',
+    phone: ''
   })
   maternalDialogVisible.value = true
 }
@@ -350,11 +313,10 @@ const saveMaternal = async () => {
 
   saving.value = true
   try {
-    const payload = { ...(maternalProfile.value || {}), ...maternalForm }
-    const res = await saveProfile(payload)
+    const res = await saveProfile({ ...maternalForm })
     if (res.code === 200) {
       maternalDialogVisible.value = false
-      ElMessage.success('孕妇档案已绑定')
+      ElMessage.success('基本信息已保存')
       loadFamilyOverview()
     }
   } finally {

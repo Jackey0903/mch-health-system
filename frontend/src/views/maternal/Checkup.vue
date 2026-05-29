@@ -3,8 +3,14 @@
     <el-card class="list-card">
       <template #header>
         <div class="card-header">
-          <span>产检记录</span>
-          <el-button type="primary" @click="showAddDialog">添加记录</el-button>
+          <div class="header-title">
+            <span>产检记录</span>
+            <el-tag v-if="isDoctorMode" type="primary">{{ route.query.name || '医生维护' }}</el-tag>
+          </div>
+          <div class="header-actions">
+            <el-button v-if="isDoctorMode" @click="router.push('/doctor/maternal-list')">返回孕妇列表</el-button>
+            <el-button v-if="canEdit" type="primary" @click="showAddDialog">添加记录</el-button>
+          </div>
         </div>
       </template>
 
@@ -16,11 +22,11 @@
         <el-table-column prop="fundalHeight" label="宫高(cm)" width="100" />
         <el-table-column prop="fetalHeartRate" label="胎心率" width="100" />
         <el-table-column prop="fetalPosition" label="胎位" width="100" />
-        <el-table-column label="操作" width="190">
+        <el-table-column label="操作" :width="canEdit ? 190 : 90">
           <template #default="{ row }">
             <el-button type="primary" link @click="viewDetail(row)">详情</el-button>
-            <el-button type="primary" link @click="showEditDialog(row)">编辑</el-button>
-            <el-button type="danger" link @click="handleDelete(row.id)">删除</el-button>
+            <el-button v-if="canEdit" type="primary" link @click="showEditDialog(row)">编辑</el-button>
+            <el-button v-if="canEdit" type="danger" link @click="handleDelete(row.id)">删除</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -105,15 +111,30 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getCheckups, addCheckup, updateCheckup, deleteCheckup } from '@/api/maternal'
+import {
+  addMaternalCheckup,
+  deleteMaternalCheckup,
+  getMaternalCheckups,
+  updateMaternalCheckup
+} from '@/api/doctor'
+import { useUserStore } from '@/stores/user'
 
+const route = useRoute()
+const router = useRouter()
+const userStore = useUserStore()
 const checkups = ref([])
 const loading = ref(false)
 const dialogVisible = ref(false)
 const saving = ref(false)
 const formRef = ref(null)
+
+const doctorMaternalId = computed(() => route.query.profileId ? Number(route.query.profileId) : null)
+const isDoctorMode = computed(() => userStore.userRole === 'doctor' && !!doctorMaternalId.value)
+const canEdit = computed(() => isDoctorMode.value)
 
 const form = reactive({
   id: null,
@@ -136,6 +157,7 @@ const rules = {
 }
 
 const showAddDialog = () => {
+  if (!canEdit.value) return
   Object.assign(form, {
     id: null,
     checkupDate: new Date().toISOString().split('T')[0],
@@ -154,6 +176,7 @@ const showAddDialog = () => {
 }
 
 const showEditDialog = (row) => {
+  if (!canEdit.value) return
   Object.assign(form, {
     id: row.id,
     checkupDate: row.checkupDate || '',
@@ -197,7 +220,9 @@ const handleSave = async () => {
       guidance: form.doctorAdvice,
       nextCheckupDate: form.nextCheckupDate
     }
-    const res = form.id ? await updateCheckup(form.id, payload) : await addCheckup(payload)
+    const res = form.id
+      ? await updateCurrentCheckup(form.id, payload)
+      : await addCurrentCheckup(payload)
     if (res.code === 200) {
       dialogVisible.value = false
       ElMessage.success(form.id ? '更新成功' : '添加成功')
@@ -214,11 +239,12 @@ const handleSave = async () => {
 }
 
 const handleDelete = (id) => {
+  if (!canEdit.value) return
   ElMessageBox.confirm('确定要删除这条产检记录吗？', '提示', {
     type: 'warning'
   }).then(async () => {
     try {
-      const res = await deleteCheckup(id)
+      const res = await deleteCurrentCheckup(id)
       if (res.code === 200) {
         ElMessage.success('删除成功')
         loadCheckups()
@@ -248,7 +274,9 @@ const viewDetail = (row) => {
 const loadCheckups = async () => {
   loading.value = true
   try {
-    const res = await getCheckups()
+    const res = isDoctorMode.value
+      ? await getMaternalCheckups(doctorMaternalId.value)
+      : await getCheckups()
     if (res.code === 200) {
       checkups.value = res.data || []
     }
@@ -258,6 +286,18 @@ const loadCheckups = async () => {
     loading.value = false
   }
 }
+
+const addCurrentCheckup = (payload) => (
+  isDoctorMode.value ? addMaternalCheckup(doctorMaternalId.value, payload) : addCheckup(payload)
+)
+
+const updateCurrentCheckup = (id, payload) => (
+  isDoctorMode.value ? updateMaternalCheckup(doctorMaternalId.value, id, payload) : updateCheckup(id, payload)
+)
+
+const deleteCurrentCheckup = (id) => (
+  isDoctorMode.value ? deleteMaternalCheckup(doctorMaternalId.value, id) : deleteCheckup(id)
+)
 
 onMounted(() => {
   loadCheckups()
@@ -273,5 +313,12 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
+}
+
+.header-title,
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 </style>

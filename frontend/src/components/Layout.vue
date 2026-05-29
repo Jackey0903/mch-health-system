@@ -13,12 +13,12 @@
           router
           class="sidebar-menu"
         >
-          <el-menu-item index="/home">
+          <el-menu-item v-if="!isAdmin" index="/home">
             <el-icon><HomeFilled /></el-icon>
             <span>首页</span>
           </el-menu-item>
 
-          <el-sub-menu index="user">
+          <el-sub-menu v-if="!isAdmin" index="user">
             <template #title>
               <el-icon><User /></el-icon>
               <span>个人中心</span>
@@ -27,7 +27,7 @@
             <el-menu-item index="/user/family">家庭管理</el-menu-item>
           </el-sub-menu>
 
-          <el-sub-menu index="maternal" v-if="canAccessMaternal">
+          <el-sub-menu index="maternal" v-if="isParent">
             <template #title>
               <el-icon><User /></el-icon>
               <span>孕产妇管理</span>
@@ -36,7 +36,7 @@
             <el-menu-item index="/maternal/checkup">产检记录</el-menu-item>
           </el-sub-menu>
 
-          <el-sub-menu index="child">
+          <el-sub-menu index="child" v-if="isParent">
             <template #title>
               <el-icon><FirstAidKit /></el-icon>
               <span>儿童管理</span>
@@ -46,7 +46,7 @@
             <el-menu-item index="/child/vaccine">疫苗接种</el-menu-item>
           </el-sub-menu>
 
-          <el-sub-menu index="appointment">
+          <el-sub-menu index="appointment" v-if="isParent">
             <template #title>
               <el-icon><Calendar /></el-icon>
               <span>预约管理</span>
@@ -54,7 +54,7 @@
             <el-menu-item index="/appointment/list">预约列表</el-menu-item>
           </el-sub-menu>
 
-          <el-sub-menu index="health">
+          <el-sub-menu index="health" v-if="isParent">
             <template #title>
               <el-icon><Collection /></el-icon>
               <span>健康服务</span>
@@ -64,7 +64,7 @@
             <el-menu-item index="/reminder/list">健康提醒</el-menu-item>
           </el-sub-menu>
 
-          <el-sub-menu index="doctor" v-if="isDoctorOrAdmin">
+          <el-sub-menu index="doctor" v-if="isDoctor">
             <template #title>
               <el-icon><Monitor /></el-icon>
               <span>医护工作台</span>
@@ -83,6 +83,8 @@
             <el-menu-item index="/admin/user-manage">用户管理</el-menu-item>
             <el-menu-item index="/admin/role-manage">角色管理</el-menu-item>
             <el-menu-item index="/admin/content-manage">内容管理</el-menu-item>
+            <el-menu-item index="/admin/service-items">预约项目管理</el-menu-item>
+            <el-menu-item index="/admin/system-issues">运维故障反馈</el-menu-item>
             <el-menu-item index="/admin/statistics">数据统计</el-menu-item>
           </el-sub-menu>
         </el-menu>
@@ -149,17 +151,10 @@ const isCollapse = ref(false)
 
 const activeMenu = computed(() => route.path)
 
-const isDoctorOrAdmin = computed(() => {
-  const role = userStore.userInfo?.role
-  return role === 'doctor' || role === 'admin'
-})
-
 const isAdmin = computed(() => userStore.userInfo?.role === 'admin')
 
-const canAccessMaternal = computed(() => {
-  // 孕产妇本人或医生/管理员可以访问
-  return true
-})
+const isDoctor = computed(() => userStore.userInfo?.role === 'doctor')
+const isParent = computed(() => userStore.userInfo?.role === 'user')
 
 const handleCommand = (command) => {
   if (command === 'profile') {

@@ -2,7 +2,7 @@
   <div class="profile-container">
     <el-card v-if="!profile" class="empty-card">
       <el-empty description="暂无孕产妇档案">
-        <el-button type="primary" @click="showCreateDialog">创建档案</el-button>
+        <el-button type="primary" @click="showCreateDialog">填写基本信息</el-button>
       </el-empty>
     </el-card>
 
@@ -11,7 +11,6 @@
         <template #header>
           <div class="card-header">
             <span>孕产妇档案</span>
-            <el-button type="primary" @click="showEditDialog">编辑档案</el-button>
           </div>
         </template>
 
@@ -57,7 +56,7 @@
     <!-- 创建/编辑对话框 -->
     <el-dialog
       v-model="dialogVisible"
-      :title="isEdit ? '编辑档案' : '创建档案'"
+      title="填写孕妇基本信息"
       width="600px"
     >
       <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
@@ -69,35 +68,6 @@
         </el-form-item>
         <el-form-item label="手机号" prop="phone">
           <el-input v-model="form.phone" placeholder="请输入手机号" />
-        </el-form-item>
-        <el-form-item label="丈夫姓名" prop="husbandName">
-          <el-input v-model="form.husbandName" />
-        </el-form-item>
-        <el-form-item label="丈夫电话" prop="husbandPhone">
-          <el-input v-model="form.husbandPhone" />
-        </el-form-item>
-        <el-form-item label="末次月经" prop="lastMenstrualPeriod">
-          <el-date-picker v-model="form.lastMenstrualPeriod" type="date" placeholder="选择日期" style="width: 100%" />
-        </el-form-item>
-        <el-form-item label="孕次" prop="gravidity">
-          <el-input-number v-model="form.gravidity" :min="0" />
-        </el-form-item>
-        <el-form-item label="产次" prop="parity">
-          <el-input-number v-model="form.parity" :min="0" />
-        </el-form-item>
-        <el-form-item label="血型" prop="bloodType">
-          <el-select v-model="form.bloodType" placeholder="请选择" style="width: 100%">
-            <el-option label="A型" value="A" />
-            <el-option label="B型" value="B" />
-            <el-option label="AB型" value="AB" />
-            <el-option label="O型" value="O" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="过敏史" prop="allergyHistory">
-          <el-input v-model="form.allergyHistory" type="textarea" :rows="2" />
-        </el-form-item>
-        <el-form-item label="既往病史" prop="medicalHistory">
-          <el-input v-model="form.medicalHistory" type="textarea" :rows="2" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -138,8 +108,7 @@ const form = reactive({
 const rules = {
   name: [{ required: true, message: '请输入姓名', trigger: 'blur' }],
   birthDate: [{ required: true, message: '请选择出生日期', trigger: 'change' }],
-  phone: [{ required: true, message: '请输入手机号', trigger: 'blur' }],
-  lastMenstrualPeriod: [{ required: true, message: '请选择末次月经日期', trigger: 'change' }]
+  phone: [{ required: true, message: '请输入手机号', trigger: 'blur' }]
 }
 
 const currentWeek = computed(() => {
@@ -173,12 +142,6 @@ const showCreateDialog = () => {
     allergyHistory: '',
     medicalHistory: ''
   })
-  dialogVisible.value = true
-}
-
-const showEditDialog = () => {
-  isEdit.value = true
-  Object.assign(form, profile.value)
   dialogVisible.value = true
 }
 

@@ -2,7 +2,10 @@
   <div class="maternal-list-container">
     <el-card>
       <template #header>
-        <span>孕产妇列表</span>
+        <div class="card-header">
+          <span>孕产妇列表</span>
+          <el-button type="primary" @click="openProfileDialog()">新建孕妇档案</el-button>
+        </div>
       </template>
 
       <el-form :inline="true" class="search-form">
@@ -34,11 +37,22 @@
           </template>
         </el-table-column>
         <el-table-column prop="highRiskFactors" label="高危因素" min-width="180" />
-        <el-table-column label="操作" width="260">
+        <el-table-column label="绑定家长" width="100">
           <template #default="{ row }">
-            <el-button type="warning" link @click="openRiskDialog(row)">设置高危</el-button>
-            <el-button type="primary" link @click="openDeliveryDialog(row)">分娩记录</el-button>
-            <el-button type="success" link @click="openReminderDialog(row)">推送提醒</el-button>
+            <el-tag :type="row.userId ? 'success' : 'info'">{{ row.userId ? '已绑定' : '未绑定' }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="460">
+          <template #default="{ row }">
+            <div class="operation-buttons">
+              <el-button type="primary" link @click="openProfileDialog(row)">编辑档案</el-button>
+              <el-button type="primary" link @click="viewCheckups(row)">查看产检记录</el-button>
+              <el-button type="warning" link @click="openRiskDialog(row)">设置高危</el-button>
+              <el-button type="primary" link @click="openDeliveryDialog(row)">分娩记录</el-button>
+              <el-button type="success" link @click="openReminderDialog(row)">推送提醒</el-button>
+              <el-button v-if="!row.userId" type="info" link @click="openBindDialog(row)">绑定家长</el-button>
+              <el-button v-else type="danger" link @click="handleUnbind(row)">解绑家长</el-button>
+            </div>
           </template>
         </el-table-column>
       </el-table>
@@ -54,6 +68,140 @@
         @current-change="loadData"
       />
     </el-card>
+
+    <el-dialog v-model="profileDialogVisible" :title="profileForm.id ? '编辑孕妇档案' : '新建孕妇档案'" width="760px">
+      <el-form ref="profileFormRef" :model="profileForm" :rules="profileRules" label-width="110px">
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="姓名" prop="name">
+              <el-input v-model="profileForm.name" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="手机号" prop="phone">
+              <el-input v-model="profileForm.phone" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="出生日期" prop="birthDate">
+              <el-date-picker v-model="profileForm.birthDate" type="date" value-format="YYYY-MM-DD" style="width: 100%" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="身份证号" prop="idCard">
+              <el-input v-model="profileForm.idCard" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="末次月经" prop="lastMenstrualPeriod">
+              <el-date-picker v-model="profileForm.lastMenstrualPeriod" type="date" value-format="YYYY-MM-DD" style="width: 100%" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="血型" prop="bloodType">
+              <el-select v-model="profileForm.bloodType" clearable style="width: 100%">
+                <el-option label="A型" value="A" />
+                <el-option label="B型" value="B" />
+                <el-option label="AB型" value="AB" />
+                <el-option label="O型" value="O" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row :gutter="16">
+          <el-col :span="8">
+            <el-form-item label="孕次" prop="gravidity">
+              <el-input-number v-model="profileForm.gravidity" :min="0" style="width: 100%" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="8">
+            <el-form-item label="产次" prop="parity">
+              <el-input-number v-model="profileForm.parity" :min="0" style="width: 100%" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="8">
+            <el-form-item label="流产次数" prop="abortionCount">
+              <el-input-number v-model="profileForm.abortionCount" :min="0" style="width: 100%" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="身高(cm)" prop="height">
+              <el-input-number v-model="profileForm.height" :precision="1" :min="0" style="width: 100%" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="孕前体重(kg)" prop="prePregnancyWeight">
+              <el-input-number v-model="profileForm.prePregnancyWeight" :precision="1" :min="0" style="width: 100%" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="丈夫姓名" prop="husbandName">
+              <el-input v-model="profileForm.husbandName" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="丈夫电话" prop="husbandPhone">
+              <el-input v-model="profileForm.husbandPhone" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-form-item label="现住址" prop="currentAddress">
+          <el-input v-model="profileForm.currentAddress" />
+        </el-form-item>
+        <el-form-item label="高危状态" prop="isHighRisk">
+          <el-radio-group v-model="profileForm.isHighRisk">
+            <el-radio :value="1">高危</el-radio>
+            <el-radio :value="0">普通</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item label="高危因素" prop="highRiskFactors">
+          <el-input v-model="profileForm.highRiskFactors" type="textarea" :rows="2" />
+        </el-form-item>
+        <el-form-item label="过敏史" prop="allergyHistory">
+          <el-input v-model="profileForm.allergyHistory" type="textarea" :rows="2" />
+        </el-form-item>
+        <el-form-item label="既往病史" prop="medicalHistory">
+          <el-input v-model="profileForm.medicalHistory" type="textarea" :rows="2" />
+        </el-form-item>
+        <el-form-item label="家族史" prop="familyHistory">
+          <el-input v-model="profileForm.familyHistory" type="textarea" :rows="2" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="profileDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="profileSaving" @click="saveProfile">保存</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="bindDialogVisible" title="绑定家长用户" width="460px">
+      <el-form label-width="100px">
+        <el-form-item label="孕妇档案">
+          <span>{{ currentRow?.name || '-' }}</span>
+        </el-form-item>
+        <el-form-item label="家长用户">
+          <el-select v-model="bindForm.userId" filterable placeholder="请选择家长用户" style="width: 100%">
+            <el-option
+              v-for="parent in parents"
+              :key="parent.id"
+              :label="`${parent.realName}${parent.phone ? '（' + parent.phone + '）' : ''}`"
+              :value="parent.id"
+            />
+          </el-select>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="bindDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="bindSaving" @click="saveBind">保存绑定</el-button>
+      </template>
+    </el-dialog>
 
     <el-dialog v-model="riskDialogVisible" title="设置高危状态" width="420px">
       <el-form label-width="100px">
@@ -202,29 +350,42 @@
 
 <script setup>
 import { reactive, ref, onMounted } from 'vue'
-import { ElMessage } from 'element-plus'
+import { useRouter } from 'vue-router'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import {
+  bindMaternalParent,
+  createMaternalProfile,
   createMaternalReminder,
   deleteDeliveryRecord,
   getDeliveryRecords,
   getMaternalList,
+  getParentUsers,
   saveDeliveryRecord,
+  unbindMaternalParent,
   updateDeliveryRecord,
+  updateMaternalProfile,
   updateHighRiskStatus
 } from '@/api/doctor'
 
+const router = useRouter()
 const loading = ref(false)
 const deliveryLoading = ref(false)
+const profileSaving = ref(false)
+const bindSaving = ref(false)
 const tableData = ref([])
 const deliveryRecords = ref([])
+const parents = ref([])
 const page = ref(1)
 const size = ref(10)
 const total = ref(0)
 const currentRow = ref(null)
+const profileDialogVisible = ref(false)
+const bindDialogVisible = ref(false)
 const riskDialogVisible = ref(false)
 const deliveryDialogVisible = ref(false)
 const showDeliveryForm = ref(false)
 const reminderDialogVisible = ref(false)
+const profileFormRef = ref(null)
 
 const search = reactive({
   keyword: '',
@@ -234,6 +395,45 @@ const search = reactive({
 const riskForm = reactive({
   highRisk: 0,
   riskFactors: ''
+})
+
+const bindForm = reactive({
+  userId: null
+})
+
+const profileForm = reactive({
+  id: null,
+  userId: null,
+  name: '',
+  idCard: '',
+  birthDate: '',
+  nationality: '',
+  maritalStatus: null,
+  education: '',
+  occupation: '',
+  phone: '',
+  currentAddress: '',
+  registeredAddress: '',
+  husbandName: '',
+  husbandPhone: '',
+  lastMenstrualPeriod: '',
+  gravidity: 1,
+  parity: 0,
+  abortionCount: 0,
+  gestationalWeeks: null,
+  bloodType: '',
+  height: null,
+  prePregnancyWeight: null,
+  isHighRisk: 0,
+  highRiskFactors: '',
+  allergyHistory: '',
+  medicalHistory: '',
+  familyHistory: '',
+  hospitalId: null,
+  doctorId: null,
+  registrationDate: '',
+  status: 1,
+  remark: ''
 })
 
 const deliveryForm = reactive({
@@ -255,6 +455,12 @@ const reminderForm = reactive({
   videoUrl: '',
   reminderTime: ''
 })
+
+const profileRules = {
+  name: [{ required: true, message: '请输入姓名', trigger: 'blur' }],
+  birthDate: [{ required: true, message: '请选择出生日期', trigger: 'change' }],
+  phone: [{ required: true, message: '请输入手机号', trigger: 'blur' }]
+}
 
 const deliveryTypeText = (value) => ({
   1: '顺产',
@@ -285,6 +491,158 @@ const resetSearch = () => {
   search.highRisk = null
   page.value = 1
   loadData()
+}
+
+const resetProfileForm = () => {
+  Object.assign(profileForm, {
+    id: null,
+    userId: null,
+    name: '',
+    idCard: '',
+    birthDate: '',
+    nationality: '',
+    maritalStatus: null,
+    education: '',
+    occupation: '',
+    phone: '',
+    currentAddress: '',
+    registeredAddress: '',
+    husbandName: '',
+    husbandPhone: '',
+    lastMenstrualPeriod: '',
+    gravidity: 1,
+    parity: 0,
+    abortionCount: 0,
+    gestationalWeeks: null,
+    bloodType: '',
+    height: null,
+    prePregnancyWeight: null,
+    isHighRisk: 0,
+    highRiskFactors: '',
+    allergyHistory: '',
+    medicalHistory: '',
+    familyHistory: '',
+    hospitalId: null,
+    doctorId: null,
+    registrationDate: '',
+    status: 1,
+    remark: ''
+  })
+}
+
+const openProfileDialog = (row = null) => {
+  resetProfileForm()
+  if (row) {
+    Object.assign(profileForm, {
+      id: row.id,
+      userId: row.userId,
+      name: row.name || '',
+      idCard: row.idCard || '',
+      birthDate: row.birthDate || '',
+      nationality: row.nationality || '',
+      maritalStatus: row.maritalStatus ?? null,
+      education: row.education || '',
+      occupation: row.occupation || '',
+      phone: row.phone || '',
+      currentAddress: row.currentAddress || '',
+      registeredAddress: row.registeredAddress || '',
+      husbandName: row.husbandName || '',
+      husbandPhone: row.husbandPhone || '',
+      lastMenstrualPeriod: row.lastMenstrualPeriod || '',
+      gravidity: row.gravidity ?? 1,
+      parity: row.parity ?? 0,
+      abortionCount: row.abortionCount ?? 0,
+      gestationalWeeks: row.gestationalWeeks ?? null,
+      bloodType: row.bloodType || '',
+      height: row.height ?? null,
+      prePregnancyWeight: row.prePregnancyWeight ?? null,
+      isHighRisk: row.isHighRisk ?? 0,
+      highRiskFactors: row.highRiskFactors || '',
+      allergyHistory: row.allergyHistory || '',
+      medicalHistory: row.medicalHistory || '',
+      familyHistory: row.familyHistory || '',
+      hospitalId: row.hospitalId ?? null,
+      doctorId: row.doctorId ?? null,
+      registrationDate: row.registrationDate || '',
+      status: row.status ?? 1,
+      remark: row.remark || ''
+    })
+  }
+  profileDialogVisible.value = true
+}
+
+const saveProfile = async () => {
+  const valid = await profileFormRef.value?.validate().catch(() => false)
+  if (!valid) return
+
+  profileSaving.value = true
+  try {
+    const payload = { ...profileForm }
+    const res = profileForm.id
+      ? await updateMaternalProfile(profileForm.id, payload)
+      : await createMaternalProfile(payload)
+    if (res.code === 200) {
+      ElMessage.success(profileForm.id ? '孕妇档案已更新' : '孕妇档案已创建')
+      profileDialogVisible.value = false
+      loadData()
+    }
+  } finally {
+    profileSaving.value = false
+  }
+}
+
+const viewCheckups = (row) => {
+  router.push({
+    path: '/maternal/checkup',
+    query: { profileId: row.id, name: row.name }
+  })
+}
+
+const loadParents = async () => {
+  const res = await getParentUsers()
+  if (res.code === 200) {
+    parents.value = res.data || []
+  }
+}
+
+const openBindDialog = async (row) => {
+  currentRow.value = row
+  bindForm.userId = row.userId || null
+  if (parents.value.length === 0) {
+    await loadParents()
+  }
+  bindDialogVisible.value = true
+}
+
+const saveBind = async () => {
+  if (!currentRow.value || !bindForm.userId) {
+    ElMessage.warning('请选择家长用户')
+    return
+  }
+  bindSaving.value = true
+  try {
+    const res = await bindMaternalParent(currentRow.value.id, bindForm.userId)
+    if (res.code === 200) {
+      ElMessage.success('家长已绑定')
+      bindDialogVisible.value = false
+      loadData()
+    }
+  } finally {
+    bindSaving.value = false
+  }
+}
+
+const handleUnbind = async (row) => {
+  try {
+    await ElMessageBox.confirm('确定解绑该孕妇档案的家长用户吗？', '提示', { type: 'warning' })
+    const res = await unbindMaternalParent(row.id)
+    if (res.code === 200) {
+      ElMessage.success('家长已解绑')
+      loadData()
+    }
+  } catch {
+    // ignore
+  }
 }
 
 const openRiskDialog = (row) => {
@@ -437,8 +795,20 @@ onMounted(() => {
   padding: 20px;
 }
 
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
 .search-form {
   margin-bottom: 20px;
+}
+
+.operation-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
 }
 
 .pagination {

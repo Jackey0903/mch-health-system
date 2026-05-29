@@ -3,9 +3,11 @@ package com.mch.health.service;
 import com.mch.health.dto.PageResponse;
 import com.mch.health.entity.KnowledgeContent;
 import com.mch.health.entity.Role;
+import com.mch.health.entity.ServiceItem;
 import com.mch.health.entity.User;
 import com.mch.health.repository.KnowledgeContentRepository;
 import com.mch.health.repository.RoleRepository;
+import com.mch.health.repository.ServiceItemRepository;
 import com.mch.health.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -16,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -24,6 +27,7 @@ public class AdminService {
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final KnowledgeContentRepository knowledgeRepository;
+    private final ServiceItemRepository serviceItemRepository;
 
     public PageResponse<User> getUserList(int page, int size) {
         Pageable pageable = PageRequest.of(page - 1, size);
@@ -119,5 +123,67 @@ public class AdminService {
     @Transactional
     public void deleteContent(Long id) {
         knowledgeRepository.deleteById(id);
+    }
+
+    public PageResponse<ServiceItem> getServiceItemList(String keyword, String category, Integer status, int page, int size) {
+        Pageable pageable = PageRequest.of(page - 1, size);
+        return PageResponse.from(serviceItemRepository.searchServiceItems(keyword, category, status, pageable));
+    }
+
+    @Transactional
+    public ServiceItem createServiceItem(ServiceItem serviceItem) {
+        normalizeServiceCode(serviceItem);
+        if (serviceItemRepository.existsByCode(serviceItem.getCode())) {
+            throw new RuntimeException("预约项目编码已存在");
+        }
+        return serviceItemRepository.save(serviceItem);
+    }
+
+    @Transactional
+    public ServiceItem updateServiceItem(Long id, ServiceItem serviceInfo) {
+        ServiceItem serviceItem = serviceItemRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("预约项目不存在"));
+        if (serviceInfo.getName() != null) serviceItem.setName(serviceInfo.getName());
+        if (serviceInfo.getCode() != null && !serviceInfo.getCode().isBlank()
+                && !serviceInfo.getCode().equals(serviceItem.getCode())) {
+            if (serviceItemRepository.existsByCode(serviceInfo.getCode())) {
+                throw new RuntimeException("预约项目编码已存在");
+            }
+            serviceItem.setCode(serviceInfo.getCode());
+        }
+        if (serviceInfo.getCategory() != null) serviceItem.setCategory(serviceInfo.getCategory());
+        if (serviceInfo.getDescription() != null) serviceItem.setDescription(serviceInfo.getDescription());
+        if (serviceInfo.getPrice() != null) serviceItem.setPrice(serviceInfo.getPrice());
+        if (serviceInfo.getDuration() != null) serviceItem.setDuration(serviceInfo.getDuration());
+        if (serviceInfo.getTargetGroup() != null) serviceItem.setTargetGroup(serviceInfo.getTargetGroup());
+        if (serviceInfo.getHospitalId() != null) serviceItem.setHospitalId(serviceInfo.getHospitalId());
+        if (serviceInfo.getStatus() != null) serviceItem.setStatus(serviceInfo.getStatus());
+        if (serviceInfo.getSort() != null) serviceItem.setSort(serviceInfo.getSort());
+        return serviceItemRepository.save(serviceItem);
+    }
+
+    @Transactional
+    public void updateServiceItemStatus(Long id, Integer status) {
+        ServiceItem serviceItem = serviceItemRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("预约项目不存在"));
+        serviceItem.setStatus(status);
+        serviceItemRepository.save(serviceItem);
+    }
+
+    @Transactional
+    public void deleteServiceItem(Long id) {
+        serviceItemRepository.deleteById(id);
+    }
+
+    private void normalizeServiceCode(ServiceItem serviceItem) {
+        if (serviceItem.getCode() == null || serviceItem.getCode().isBlank()) {
+            serviceItem.setCode("SVC_" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
+        }
+        if (serviceItem.getStatus() == null) {
+            serviceItem.setStatus(1);
+        }
+        if (serviceItem.getSort() == null) {
+            serviceItem.setSort(0);
+        }
     }
 }

@@ -34,7 +34,7 @@ public class MaternalController {
 
     @PostMapping("/profile")
     public ApiResponse<MaternalProfile> saveProfile(@AuthenticationPrincipal Long userId, @RequestBody MaternalProfile profile) {
-        MaternalProfile saved = profileService.saveProfile(userId, profile);
+        MaternalProfile saved = profileService.saveBasicProfile(userId, profile);
         return ApiResponse.success("保存成功", saved);
     }
 

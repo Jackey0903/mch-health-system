@@ -26,8 +26,9 @@
           </template>
         </el-table-column>
         <el-table-column prop="publishTime" label="发布时间" width="180" />
-        <el-table-column label="操作" width="200">
+        <el-table-column label="操作" width="240">
           <template #default="{ row }">
+            <el-button type="info" link @click="viewContent(row)">查看</el-button>
             <el-button type="primary" link @click="editContent(row)">编辑</el-button>
             <el-button
               v-if="row.publishStatus === 0"
@@ -126,6 +127,32 @@
         <el-button type="primary" :loading="saving" @click="handleSave">保存</el-button>
       </template>
     </el-dialog>
+
+    <el-dialog v-model="detailVisible" title="知识内容详情" width="760px">
+      <el-descriptions v-if="currentContent" :column="2" border>
+        <el-descriptions-item label="标题" :span="2">{{ currentContent.title || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="分类">{{ currentContent.category || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="目标人群">{{ targetGroupText(currentContent.targetGroup) }}</el-descriptions-item>
+        <el-descriptions-item label="状态">{{ currentContent.publishStatus === 1 ? '已发布' : '草稿' }}</el-descriptions-item>
+        <el-descriptions-item label="发布时间">{{ currentContent.publishTime || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="摘要" :span="2">{{ currentContent.summary || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="标签" :span="2">{{ currentContent.tags || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="封面" :span="2">
+          <el-image v-if="currentContent.coverImage" :src="currentContent.coverImage" class="detail-cover" fit="cover" />
+          <span v-else>-</span>
+        </el-descriptions-item>
+        <el-descriptions-item label="视频" :span="2">
+          <video v-if="currentContent.videoUrl" class="detail-video" :src="currentContent.videoUrl" controls preload="metadata"></video>
+          <span v-else>-</span>
+        </el-descriptions-item>
+        <el-descriptions-item label="内容" :span="2">
+          <div class="detail-content">{{ currentContent.content || '-' }}</div>
+        </el-descriptions-item>
+      </el-descriptions>
+      <template #footer>
+        <el-button @click="detailVisible = false">关闭</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -158,6 +185,8 @@ const page = ref(1)
 const size = ref(10)
 const total = ref(0)
 const dialogVisible = ref(false)
+const detailVisible = ref(false)
+const currentContent = ref(null)
 const isEdit = ref(false)
 const saving = ref(false)
 const uploadingCover = ref(false)
@@ -195,6 +224,17 @@ const editContent = (row) => {
   Object.assign(form, row)
   dialogVisible.value = true
 }
+
+const viewContent = (row) => {
+  currentContent.value = row
+  detailVisible.value = true
+}
+
+const targetGroupText = (value) => ({
+  1: '孕产妇',
+  2: '儿童家长',
+  3: '全部用户'
+}[value] || '-')
 
 const handleSave = async () => {
   const valid = await formRef.value.validate().catch(() => false)
@@ -350,5 +390,22 @@ onMounted(() => {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 10px;
   width: 100%;
+}
+
+.detail-cover {
+  width: 220px;
+  height: 120px;
+  border-radius: 4px;
+}
+
+.detail-video {
+  width: 100%;
+  max-height: 260px;
+  background: #000;
+}
+
+.detail-content {
+  white-space: pre-wrap;
+  line-height: 1.7;
 }
 </style>

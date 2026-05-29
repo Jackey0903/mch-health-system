@@ -105,6 +105,16 @@ const routes = [
         component: () => import('@/views/admin/ContentManage.vue')
       },
       {
+        path: 'admin/service-items',
+        name: 'AdminServiceItems',
+        component: () => import('@/views/admin/ServiceItemManage.vue')
+      },
+      {
+        path: 'admin/system-issues',
+        name: 'AdminSystemIssues',
+        component: () => import('@/views/admin/SystemIssueManage.vue')
+      },
+      {
         path: 'admin/statistics',
         name: 'AdminStatistics',
         component: () => import('@/views/admin/Statistics.vue')
@@ -151,11 +161,25 @@ const router = createRouter({
 router.beforeEach((to, from, next) => {
   const userStore = useUserStore()
   const requiresAuth = to.meta.requiresAuth !== false
+  const adminDefaultPath = '/admin/user-manage'
+  const adminBlockedPrefixes = [
+    '/maternal',
+    '/child',
+    '/appointment',
+    '/knowledge',
+    '/consultation',
+    '/reminder',
+    '/doctor'
+  ]
 
   if (requiresAuth && !userStore.isLoggedIn) {
     next('/login')
   } else if ((to.path === '/login' || to.path === '/register') && userStore.isLoggedIn) {
     next('/home')
+  } else if (userStore.userRole === 'admin' && to.path === '/home') {
+    next(adminDefaultPath)
+  } else if (userStore.userRole === 'admin' && adminBlockedPrefixes.some(prefix => to.path.startsWith(prefix))) {
+    next(adminDefaultPath)
   } else {
     next()
   }

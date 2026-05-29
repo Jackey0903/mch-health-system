@@ -9,13 +9,17 @@ import com.mch.health.entity.ChildProfile;
 import com.mch.health.entity.HealthReminder;
 import com.mch.health.entity.MaternalProfile;
 import com.mch.health.entity.DeliveryRecord;
+import com.mch.health.entity.PrenatalCheckup;
 import com.mch.health.entity.ServiceFeedback;
+import com.mch.health.entity.User;
 import com.mch.health.service.AppointmentService;
 import com.mch.health.service.HealthReminderService;
 import com.mch.health.service.MaternalProfileService;
 import com.mch.health.service.ChildProfileService;
 import com.mch.health.service.DeliveryRecordService;
+import com.mch.health.service.PrenatalCheckupService;
 import com.mch.health.service.ServiceFeedbackService;
+import com.mch.health.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -32,14 +36,18 @@ public class DoctorController {
     private final DeliveryRecordService deliveryRecordService;
     private final HealthReminderService healthReminderService;
     private final ServiceFeedbackService serviceFeedbackService;
+    private final PrenatalCheckupService prenatalCheckupService;
+    private final UserService userService;
 
-    public DoctorController(MaternalProfileService maternalService, ChildProfileService childService, AppointmentService appointmentService, DeliveryRecordService deliveryRecordService, HealthReminderService healthReminderService, ServiceFeedbackService serviceFeedbackService) {
+    public DoctorController(MaternalProfileService maternalService, ChildProfileService childService, AppointmentService appointmentService, DeliveryRecordService deliveryRecordService, HealthReminderService healthReminderService, ServiceFeedbackService serviceFeedbackService, PrenatalCheckupService prenatalCheckupService, UserService userService) {
         this.maternalService = maternalService;
         this.childService = childService;
         this.appointmentService = appointmentService;
         this.deliveryRecordService = deliveryRecordService;
         this.healthReminderService = healthReminderService;
         this.serviceFeedbackService = serviceFeedbackService;
+        this.prenatalCheckupService = prenatalCheckupService;
+        this.userService = userService;
     }
 
     @GetMapping("/maternal/list")
@@ -50,6 +58,81 @@ public class DoctorController {
             @RequestParam(defaultValue = "10") int size) {
         PageResponse<MaternalProfile> response = maternalService.searchProfiles(keyword, highRisk, page, size);
         return ApiResponse.success(response);
+    }
+
+    @GetMapping("/parents")
+    public ApiResponse<List<ParentOption>> getParents() {
+        List<ParentOption> parents = userService.getParents().stream()
+                .map(user -> new ParentOption(user.getId(), user.getRealName(), user.getPhone()))
+                .toList();
+        return ApiResponse.success(parents);
+    }
+
+    @PostMapping("/maternal")
+    public ApiResponse<MaternalProfile> createMaternalProfile(
+            @AuthenticationPrincipal Long doctorId,
+            @RequestBody MaternalProfile profile) {
+        fillDoctor(profile, doctorId);
+        MaternalProfile saved = maternalService.createProfileByDoctor(profile);
+        return ApiResponse.success("档案已创建", saved);
+    }
+
+    @PutMapping("/maternal/{id}")
+    public ApiResponse<MaternalProfile> updateMaternalProfile(
+            @AuthenticationPrincipal Long doctorId,
+            @PathVariable Long id,
+            @RequestBody MaternalProfile profile) {
+        fillDoctor(profile, doctorId);
+        MaternalProfile saved = maternalService.updateProfileByDoctor(id, profile);
+        return ApiResponse.success("档案已更新", saved);
+    }
+
+    @PutMapping("/maternal/{id}/bind-parent")
+    public ApiResponse<MaternalProfile> bindParent(@PathVariable Long id, @RequestParam Long userId) {
+        MaternalProfile saved = maternalService.bindParent(id, userId);
+        return ApiResponse.success("家长已绑定", saved);
+    }
+
+    @PutMapping("/maternal/{id}/unbind-parent")
+    public ApiResponse<MaternalProfile> unbindParent(@PathVariable Long id) {
+        MaternalProfile saved = maternalService.unbindParent(id);
+        return ApiResponse.success("家长已解绑", saved);
+    }
+
+    @GetMapping("/maternal/{maternalId}/checkups")
+    public ApiResponse<List<PrenatalCheckup>> getMaternalCheckups(@PathVariable Long maternalId) {
+        return ApiResponse.success(prenatalCheckupService.getCheckupsByProfileId(maternalId));
+    }
+
+    @PostMapping("/maternal/{maternalId}/checkup")
+    public ApiResponse<PrenatalCheckup> addMaternalCheckup(
+            @AuthenticationPrincipal Long doctorId,
+            @PathVariable Long maternalId,
+            @RequestBody PrenatalCheckup checkup) {
+        fillCheckupDoctor(checkup, doctorId);
+        checkup.setProfileId(maternalId);
+        checkup.setMaternalId(maternalId);
+        PrenatalCheckup saved = prenatalCheckupService.addCheckup(checkup);
+        return ApiResponse.success("产检记录已创建", saved);
+    }
+
+    @PutMapping("/maternal/{maternalId}/checkup/{id}")
+    public ApiResponse<PrenatalCheckup> updateMaternalCheckup(
+            @AuthenticationPrincipal Long doctorId,
+            @PathVariable Long maternalId,
+            @PathVariable Long id,
+            @RequestBody PrenatalCheckup checkup) {
+        ensureCheckupBelongsToMaternal(maternalId, id);
+        fillCheckupDoctor(checkup, doctorId);
+        PrenatalCheckup saved = prenatalCheckupService.updateCheckup(id, checkup);
+        return ApiResponse.success("产检记录已更新", saved);
+    }
+
+    @DeleteMapping("/maternal/{maternalId}/checkup/{id}")
+    public ApiResponse<Void> deleteMaternalCheckup(@PathVariable Long maternalId, @PathVariable Long id) {
+        ensureCheckupBelongsToMaternal(maternalId, id);
+        prenatalCheckupService.deleteCheckup(id);
+        return ApiResponse.success("删除成功", null);
     }
 
     @GetMapping("/maternal/high-risk")
@@ -182,5 +265,30 @@ public class DoctorController {
         public long highRiskCount;
         public long childCount;
         public long appointmentCount;
+    }
+
+    public record ParentOption(Long id, String realName, String phone) {}
+
+    private void fillDoctor(MaternalProfile profile, Long doctorId) {
+        if (doctorId == null) {
+            return;
+        }
+        profile.setDoctorId(doctorId);
+    }
+
+    private void fillCheckupDoctor(PrenatalCheckup checkup, Long doctorId) {
+        if (doctorId == null) {
+            return;
+        }
+        User doctor = userService.getUserById(doctorId);
+        checkup.setDoctorId(doctorId);
+        checkup.setDoctorName(doctor.getRealName());
+    }
+
+    private void ensureCheckupBelongsToMaternal(Long maternalId, Long checkupId) {
+        PrenatalCheckup existing = prenatalCheckupService.getCheckupById(checkupId);
+        if (!maternalId.equals(existing.getProfileId())) {
+            throw new RuntimeException("产检记录不属于当前孕妇档案");
+        }
     }
 }

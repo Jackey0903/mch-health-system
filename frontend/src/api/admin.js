@@ -100,3 +100,67 @@ export function deleteContent(id) {
     method: 'delete'
   })
 }
+
+// 预约项目管理
+export function getServiceItemList(params) {
+  return request({
+    url: '/admin/service-items',
+    method: 'get',
+    params
+  })
+}
+
+export function createServiceItem(data) {
+  return request({
+    url: '/admin/service-item',
+    method: 'post',
+    data
+  })
+}
+
+export function updateServiceItem(id, data) {
+  return request({
+    url: `/admin/service-item/${id}`,
+    method: 'put',
+    data
+  })
+}
+
+export function updateServiceItemStatus(id, status) {
+  return request({
+    url: `/admin/service-item/${id}/status`,
+    method: 'put',
+    params: { status }
+  })
+}
+
+export function deleteServiceItem(id) {
+  return request({
+    url: `/admin/service-item/${id}`,
+    method: 'delete'
+  })
+}
+
+// 运维与故障反馈
+export function getSystemIssueList(params) {
+  return request({
+    url: '/admin/system-issues',
+    method: 'get',
+    params
+  })
+}
+
+export function getSystemIssue(id) {
+  return request({
+    url: `/admin/system-issues/${id}`,
+    method: 'get'
+  })
+}
+
+export function handleSystemIssue(id, data) {
+  return request({
+    url: `/admin/system-issues/${id}/handle`,
+    method: 'put',
+    data
+  })
+}

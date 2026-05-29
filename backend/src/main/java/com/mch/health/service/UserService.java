@@ -84,6 +84,10 @@ public class UserService {
         return userRepository.findByRoleKey("doctor");
     }
 
+    public List<User> getParents() {
+        return userRepository.findByRoleKey("user");
+    }
+
     @Transactional
     public User updateUser(Long id, User userInfo) {
         User user = getUserById(id);

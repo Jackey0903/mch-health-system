@@ -9,7 +9,7 @@
               <el-option v-for="child in children" :key="child.id" :label="child.name" :value="child.id" />
             </el-select>
           </div>
-          <el-button type="primary" @click="showAddDialog">添加记录</el-button>
+          <el-button v-if="canEdit" type="primary" @click="showAddDialog">添加记录</el-button>
         </div>
       </template>
 
@@ -31,7 +31,7 @@
         <el-table-column prop="nextDate" label="下次接种日期" width="120" />
         <el-table-column prop="hospital" label="接种医院" />
         <el-table-column prop="reaction" label="接种反应" />
-        <el-table-column label="操作" width="140">
+        <el-table-column v-if="canEdit" label="操作" width="140">
           <template #default="{ row }">
             <el-button type="primary" link @click="showEditDialog(row)">编辑</el-button>
             <el-button type="danger" link @click="handleDelete(row.id)">删除</el-button>
@@ -95,9 +95,11 @@ import { ref, reactive, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getVaccineRecords, addVaccineRecord, updateVaccineRecord, deleteVaccineRecord, getChildren } from '@/api/child'
+import { useUserStore } from '@/stores/user'
 
 const route = useRoute()
 const router = useRouter()
+const userStore = useUserStore()
 const children = ref([])
 const selectedChildId = ref(null)
 const records = ref([])
@@ -107,6 +109,7 @@ const saving = ref(false)
 const formRef = ref(null)
 
 const childId = computed(() => selectedChildId.value || route.query.childId)
+const canEdit = computed(() => userStore.userRole === 'doctor')
 
 const commonVaccines = [
   '乙肝疫苗', '卡介苗', '脊髓灰质炎疫苗', '百白破疫苗',
@@ -133,6 +136,7 @@ const rules = {
 }
 
 const showAddDialog = () => {
+  if (!canEdit.value) return
   if (!childId.value) {
     ElMessage.warning('请先选择儿童')
     return
@@ -153,6 +157,7 @@ const showAddDialog = () => {
 }
 
 const showEditDialog = (row) => {
+  if (!canEdit.value) return
   Object.assign(form, {
     id: row.id,
     vaccineName: row.vaccineName || '',
@@ -169,6 +174,7 @@ const showEditDialog = (row) => {
 }
 
 const handleSave = async () => {
+  if (!canEdit.value) return
   if (!formRef.value) {
     ElMessage.error('表单未初始化')
     return
@@ -218,6 +224,7 @@ const handleSave = async () => {
 }
 
 const handleDelete = (id) => {
+  if (!canEdit.value) return
   ElMessageBox.confirm('确定要删除这条接种记录吗？', '提示', { type: 'warning' })
     .then(async () => {
       const res = await deleteVaccineRecord(id)

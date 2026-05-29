@@ -9,13 +9,13 @@
       class="sidebar-menu"
     >
       <!-- 首页 -->
-      <el-menu-item index="/home">
+      <el-menu-item v-if="!showAdminMenu" index="/home">
         <el-icon><HomeFilled /></el-icon>
         <span>首页</span>
       </el-menu-item>
 
       <!-- 用户模块 -->
-      <el-sub-menu index="user">
+      <el-sub-menu v-if="!showAdminMenu" index="user">
         <template #title>
           <el-icon><User /></el-icon>
           <span>个人中心</span>
@@ -25,7 +25,7 @@
       </el-sub-menu>
 
       <!-- 孕产妇模块 -->
-      <el-sub-menu index="maternal">
+      <el-sub-menu v-if="showParentMenu" index="maternal">
         <template #title>
           <el-icon><Female /></el-icon>
           <span>孕产妇管理</span>
@@ -36,7 +36,7 @@
       </el-sub-menu>
 
       <!-- 儿童模块 -->
-      <el-sub-menu index="child">
+      <el-sub-menu v-if="showParentMenu" index="child">
         <template #title>
           <el-icon><Coffee /></el-icon>
           <span>儿童管理</span>
@@ -47,7 +47,7 @@
       </el-sub-menu>
 
       <!-- 预约模块 -->
-      <el-sub-menu index="appointment">
+      <el-sub-menu v-if="showParentMenu" index="appointment">
         <template #title>
           <el-icon><Calendar /></el-icon>
           <span>预约管理</span>
@@ -56,7 +56,7 @@
       </el-sub-menu>
 
       <!-- 健康服务模块 -->
-      <el-sub-menu index="health">
+      <el-sub-menu v-if="showParentMenu" index="health">
         <template #title>
           <el-icon><Collection /></el-icon>
           <span>健康服务</span>
@@ -87,6 +87,8 @@
         <el-menu-item index="/admin/user-manage">用户管理</el-menu-item>
         <el-menu-item index="/admin/role-manage">角色管理</el-menu-item>
         <el-menu-item index="/admin/content-manage">内容管理</el-menu-item>
+        <el-menu-item index="/admin/service-items">预约项目管理</el-menu-item>
+        <el-menu-item index="/admin/system-issues">运维故障反馈</el-menu-item>
         <el-menu-item index="/admin/statistics">数据统计</el-menu-item>
       </el-sub-menu>
     </el-menu>
@@ -115,11 +117,15 @@ const activeMenu = computed(() => route.path)
 
 const showDoctorMenu = computed(() => {
   const role = userStore.userRole
-  return role === 'doctor' || role === 'admin'
+  return role === 'doctor'
 })
 
 const showAdminMenu = computed(() => {
   return userStore.userRole === 'admin'
+})
+
+const showParentMenu = computed(() => {
+  return userStore.userRole === 'user'
 })
 </script>
 
